@@ -285,9 +285,11 @@ function buildSanctuaryGroup(): THREE.Group {
 export function WireframeScene({ activeIndex }: WireframeSceneProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const activeIdxRef = useRef(activeIndex);
+  const wakeRenderRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     activeIdxRef.current = activeIndex;
+    wakeRenderRef.current?.();
   }, [activeIndex]);
 
   useEffect(() => {
@@ -295,9 +297,12 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
     if (!container) return;
 
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isTouchMobile =
+      window.matchMedia('(pointer: coarse)').matches && window.innerWidth < 1024;
     let disposed = false;
     let started = false;
     let cleanupScene: (() => void) | null = null;
+    let wakeRender: (() => void) | null = null;
     let idleId = 0;
     let timerId = 0;
 
@@ -319,16 +324,14 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
       let renderer: THREE.WebGLRenderer;
       try {
         renderer = new THREE.WebGLRenderer({
-          antialias: !isSoftwareGl,
+          antialias: !isSoftwareGl && !isTouchMobile,
           alpha: true,
-          powerPreference: 'high-performance',
+          powerPreference: isTouchMobile ? 'default' : 'high-performance',
         });
       } catch {
         return;
       }
 
-    const isTouchMobile =
-      window.matchMedia('(pointer: coarse)').matches && window.innerWidth < 1024;
     const dpr = isSoftwareGl
       ? 1
       : isTouchMobile
@@ -379,7 +382,7 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
       renderer.setSize(w, h, false);
     };
     updateSize(true);
-    if (!isSoftwareGl) {
+    if (!isSoftwareGl && !isTouchMobile) {
       renderer.compile(scene, camera);
     }
 
@@ -433,6 +436,7 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
       lastY = e.clientY;
       targetYaw += dx * 0.008;
       targetPitch = Math.max(-0.28, Math.min(0.45, targetPitch + dy * 0.005));
+      wakeRender?.();
     };
     const onUp = (e: PointerEvent) => {
       if (activePointerId !== null && e.pointerId !== activePointerId) return;
@@ -447,10 +451,12 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
     window.addEventListener('pointercancel', onUp, { passive: true });
 
     let isVisible = false;
+    let contextLost = false;
     let lastTime = performance.now();
     const scheduler = createFrameScheduler(renderer, isSoftwareGl);
 
     const renderFrame = () => {
+      if (contextLost) return;
       const now = performance.now();
       const delta = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
@@ -466,24 +472,54 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
       stageGroup.rotation.x = userPitch;
 
       const desired = activeIdxRef.current;
+      let needsScaleSettle = false;
       models.forEach((m, i) => {
         const targetScale = i === desired ? 1 : 0.001;
         scales[i] = THREE.MathUtils.damp(scales[i], targetScale, 7.0, delta);
+        if (Math.abs(scales[i] - targetScale) > 0.01) needsScaleSettle = true;
         m.scale.setScalar(scales[i]);
         m.visible = scales[i] > 0.015;
       });
 
       renderer.render(scene, camera);
 
-      if (isVisible && !document.hidden && !prefersReduced) {
+      const needsOrbitSettle =
+        Math.abs(targetYaw - userYaw) > 0.001 || Math.abs(targetPitch - userPitch) > 0.001;
+      if (
+        isVisible &&
+        !document.hidden &&
+        !contextLost &&
+        (!prefersReduced || isDragging || needsOrbitSettle || needsScaleSettle)
+      ) {
         scheduler.scheduleNext(renderFrame);
       }
+    };
+
+    wakeRender = () => {
+      if (isVisible && !document.hidden && !contextLost) {
+        lastTime = performance.now();
+        scheduler.scheduleNext(renderFrame);
+      }
+    };
+    wakeRenderRef.current = wakeRender;
+
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      contextLost = true;
+      scheduler.stop();
+    };
+
+    const onContextRestored = () => {
+      contextLost = false;
+      updateSize(true);
+      lastTime = performance.now();
+      renderFrame();
     };
 
     const io = new IntersectionObserver(
       ([entry]) => {
         const nextVisible = Boolean(entry?.isIntersecting);
-        if (nextVisible && !isVisible && !document.hidden) {
+        if (nextVisible && !isVisible && !document.hidden && !contextLost) {
           isVisible = true;
           lastTime = performance.now();
           scheduler.scheduleNext(renderFrame);
@@ -491,11 +527,11 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
           isVisible = nextVisible;
         }
       },
-      { threshold: 0.05 },
+      { threshold: 0.02 },
     );
 
     const onVisibility = () => {
-      if (!document.hidden && isVisible && !prefersReduced) {
+      if (!document.hidden && isVisible && !contextLost && !prefersReduced) {
         lastTime = performance.now();
         scheduler.scheduleNext(renderFrame);
       }
@@ -504,15 +540,24 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
     const onResize = () => updateSize(false);
     const onOrientation = () => updateSize(true);
 
+    const ro = new ResizeObserver(() => updateSize(false));
+    ro.observe(container);
+
     io.observe(container);
+    renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
+    renderer.domElement.addEventListener('webglcontextrestored', onContextRestored, false);
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('resize', onResize, { passive: true });
     window.addEventListener('orientationchange', onOrientation, { passive: true });
     renderer.render(scene, camera);
 
       cleanupScene = () => {
+        wakeRenderRef.current = null;
         scheduler.stop();
+        ro.disconnect();
         io.disconnect();
+        renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
+        renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
         document.removeEventListener('visibilitychange', onVisibility);
         container.removeEventListener('pointerdown', onDown);
         window.removeEventListener('pointermove', onMove);
@@ -534,7 +579,7 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
           startScene();
         }
       },
-      { rootMargin: '600px 0px' },
+      { rootMargin: isTouchMobile ? '500px 0px' : '600px 0px' },
     );
     bootIo.observe(container);
 
@@ -543,10 +588,13 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
       cancelIdleCallback?: (id: number) => void;
     };
 
-    if (typeof win.requestIdleCallback === 'function') {
-      idleId = win.requestIdleCallback(startScene, { timeout: 1400 });
-    } else {
-      timerId = window.setTimeout(startScene, 1150);
+    // On mobile, strictly wait until user scrolls near Capabilities so startup stays lightweight
+    if (!isTouchMobile) {
+      if (typeof win.requestIdleCallback === 'function') {
+        idleId = win.requestIdleCallback(startScene, { timeout: 1400 });
+      } else {
+        timerId = window.setTimeout(startScene, 1150);
+      }
     }
 
     return () => {

@@ -142,21 +142,21 @@ export function HeroScene() {
     if (!container) return;
 
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isTouchMobile =
+      window.matchMedia('(pointer: coarse)').matches && window.innerWidth < 1024;
     const isSoftwareGl = detectSoftwareWebGL();
 
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: !isSoftwareGl,
+        antialias: !isSoftwareGl && !isTouchMobile,
         alpha: true,
-        powerPreference: 'high-performance',
+        powerPreference: isTouchMobile ? 'default' : 'high-performance',
       });
     } catch {
       return;
     }
 
-    const isTouchMobile =
-      window.matchMedia('(pointer: coarse)').matches && window.innerWidth < 1024;
     const dpr = isSoftwareGl
       ? 1
       : isTouchMobile
@@ -180,7 +180,9 @@ export function HeroScene() {
     scene.add(rootGroup);
 
     // 1. Primary sculpted smoked-obsidian & molten-gold liquid knot (balanced tessellation for 60fps)
-    const knotGeo = new THREE.TorusKnotGeometry(1.36, 0.24, isSoftwareGl ? 96 : 128, isSoftwareGl ? 18 : 22, 2, 3);
+    const knotSegs = isSoftwareGl || isTouchMobile ? 96 : 128;
+    const knotRadial = isSoftwareGl || isTouchMobile ? 16 : 22;
+    const knotGeo = new THREE.TorusKnotGeometry(1.36, 0.24, knotSegs, knotRadial, 2, 3);
     const knotMat = new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
@@ -197,7 +199,7 @@ export function HeroScene() {
     rootGroup.add(knotMesh);
 
     // Subtle delicate golden wireframe cage hovering around the glass knot
-    const wireGeo = new THREE.TorusKnotGeometry(1.4, 0.255, 64, 8, 2, 3);
+    const wireGeo = new THREE.TorusKnotGeometry(1.4, 0.255, isTouchMobile ? 48 : 64, 8, 2, 3);
     const wireMat = new THREE.MeshBasicMaterial({
       color: new THREE.Color('#E8A861'),
       wireframe: true,
@@ -210,7 +212,7 @@ export function HeroScene() {
     rootGroup.add(wireMesh);
 
     // 2. High-density two-tier molten-gold stardust hugging the sculpture + halo
-    const particleCount = isSoftwareGl ? 2800 : 5600;
+    const particleCount = isTouchMobile ? 2200 : isSoftwareGl ? 2800 : 5600;
     const positions = new Float32Array(particleCount * 3);
     const scales = new Float32Array(particleCount);
     const seeds = new Float32Array(particleCount);
@@ -339,7 +341,7 @@ export function HeroScene() {
     };
 
     updateSize(true);
-    if (!isSoftwareGl) {
+    if (!isSoftwareGl && !isTouchMobile) {
       renderer.compile(scene, camera);
     }
 
@@ -350,8 +352,11 @@ export function HeroScene() {
     let targetScroll = 0;
     let smoothScroll = 0;
     let isVisible = true;
+    let contextLost = false;
     let lastTime = performance.now();
     let elapsed = 0;
+
+    const scheduler = createFrameScheduler(renderer, isSoftwareGl);
 
     const onPointerMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
@@ -361,9 +366,11 @@ export function HeroScene() {
 
     const onScroll = () => {
       targetScroll = Math.min(1, Math.max(0, window.scrollY / winH));
+      if (prefersReduced && isVisible && !contextLost && !document.hidden) {
+        smoothScroll = targetScroll;
+        scheduler.scheduleNext(renderFrame);
+      }
     };
-
-    const scheduler = createFrameScheduler(renderer, isSoftwareGl);
 
     const renderFrame = () => {
       const now = performance.now();
@@ -418,24 +425,38 @@ export function HeroScene() {
         0,
       );
 
+      if (contextLost) return;
       renderer.render(scene, camera);
 
-      if (isVisible && !document.hidden && !prefersReduced) {
+      if (isVisible && !document.hidden && !prefersReduced && !contextLost) {
         scheduler.scheduleNext(renderFrame);
       }
     };
 
     const resumeIfActive = () => {
-      if (isVisible && !document.hidden && !prefersReduced) {
+      if (isVisible && !document.hidden && !prefersReduced && !contextLost) {
         lastTime = performance.now();
         scheduler.scheduleNext(renderFrame);
       }
     };
 
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      contextLost = true;
+      scheduler.stop();
+    };
+
+    const onContextRestored = () => {
+      contextLost = false;
+      updateSize(true);
+      lastTime = performance.now();
+      renderFrame();
+    };
+
     const io = new IntersectionObserver(
       ([entry]) => {
         const nextVisible = Boolean(entry?.isIntersecting);
-        if (nextVisible && !isVisible && !document.hidden && !prefersReduced) {
+        if (nextVisible && !isVisible && !document.hidden && !prefersReduced && !contextLost) {
           isVisible = true;
           lastTime = performance.now();
           scheduler.scheduleNext(renderFrame);
@@ -443,7 +464,7 @@ export function HeroScene() {
           isVisible = nextVisible;
         }
       },
-      { threshold: 0.02 },
+      { threshold: 0.01 },
     );
 
     const onVisibility = () => {
@@ -455,7 +476,12 @@ export function HeroScene() {
     const onResize = () => updateSize(false);
     const onOrientation = () => updateSize(true);
 
+    const ro = new ResizeObserver(() => updateSize(false));
+    ro.observe(container);
+
     io.observe(container);
+    renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
+    renderer.domElement.addEventListener('webglcontextrestored', onContextRestored, false);
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('resize', onResize, { passive: true });
     window.addEventListener('orientationchange', onOrientation, { passive: true });
@@ -466,7 +492,10 @@ export function HeroScene() {
 
     return () => {
       scheduler.stop();
+      ro.disconnect();
       io.disconnect();
+      renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
+      renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('orientationchange', onOrientation);

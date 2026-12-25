@@ -61,6 +61,18 @@ export default function App() {
     const elements = Array.from(document.querySelectorAll<HTMLElement>('.reveal-fade'));
     if (elements.length === 0) return;
 
+    const revealIfVisible = () => {
+      const vh = window.innerHeight || document.documentElement.clientHeight;
+      for (const el of elements) {
+        if (el.classList.contains('is-visible')) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top < vh && rect.bottom > 0) {
+          el.classList.add('is-visible');
+          observer.unobserve(el);
+        }
+      }
+    };
+
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -70,11 +82,16 @@ export default function App() {
           }
         });
       },
-      { threshold: 0.02, rootMargin: '0px 0px 0px 0px' },
+      { threshold: 0, rootMargin: '0px 0px 0px 0px' },
     );
 
     elements.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+    revealIfVisible();
+    window.addEventListener('scroll', revealIfVisible, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', revealIfVisible);
+      observer.disconnect();
+    };
   }, []);
 
   const navigateToSection = useCallback((sectionId: string) => {

@@ -11,27 +11,29 @@ export function detectSoftwareWebGL(): boolean {
   if (cachedIsSoftwareWebGL !== null) return cachedIsSoftwareWebGL;
   try {
     const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+    const gl = canvas.getContext('webgl2', { powerPreference: 'default' }) ||
+      canvas.getContext('webgl', { powerPreference: 'default' });
     if (!gl) {
-      cachedIsSoftwareWebGL = true;
-      return true;
+      cachedIsSoftwareWebGL = false;
+      return false;
     }
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
     const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
     const gpu = String(gl.getParameter(param) || '');
     gl.getExtension('WEBGL_lose_context')?.loseContext();
-    cachedIsSoftwareWebGL = /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+    cachedIsSoftwareWebGL = /SwiftShader|llvmpipe|softpipe|Basic Render/i.test(gpu);
     return cachedIsSoftwareWebGL;
   } catch {
-    cachedIsSoftwareWebGL = true;
-    return true;
+    cachedIsSoftwareWebGL = false;
+    return false;
   }
 }
 
 /**
  * Create a safe software-WebGL-aware loop scheduler. On GPUs it uses standard
- * requestAnimationFrame; on software WebGL it waits for GPU commands to finish
- * via fenceSync and pauses 80ms so the main thread and browser UI stay snappy.
+ * requestAnimationFrame; on software WebGL it waits briefly for GPU commands to
+ * finish via fenceSync (with a retry cap so drivers can never hang) and pauses
+ * 80ms so the main thread and browser UI stay snappy.
  */
 export function createFrameScheduler(
   renderer: THREE.WebGLRenderer,
@@ -65,13 +67,16 @@ export function createFrameScheduler(
 
     const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     gl.flush();
+    let polls = 0;
+    const maxPolls = 6;
     const poll = () => {
       if (!active) {
         if (sync) gl.deleteSync(sync);
         return;
       }
+      polls += 1;
       const state = sync ? gl.getSyncParameter(sync, gl.SYNC_STATUS) : gl.SIGNALED;
-      if (state === gl.UNSIGNALED) {
+      if (state === gl.UNSIGNALED && polls < maxPolls) {
         timerId = window.setTimeout(poll, 8);
       } else {
         if (sync) gl.deleteSync(sync);

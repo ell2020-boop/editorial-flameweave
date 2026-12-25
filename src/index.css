@@ -25,7 +25,6 @@
 
   body {
     background-color: #000000;
-    overflow-x: clip;
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -280,12 +279,10 @@
   text-wrap: balance;
 }
 
-/* Reduced motion compliance */
+/* Reduced motion compliance: pause infinite ambient motion while keeping layout & interactive states readable */
 @media (prefers-reduced-motion: reduce) {
-  .hero-stagger,
   .scroll-cue-line,
   .marquee-track,
-  .carousel-progress-bar,
   .intro-gold-sheen,
   .intro-spark,
   .lux-group.is-visible .lux-gold-sweep {
@@ -299,7 +296,7 @@
   .lux-item-rise {
     opacity: 1;
     transform: none;
-    transition: none;
+    transition: opacity 260ms ease-out;
   }
   .lux-eyebrow {
     letter-spacing: 0.26em;

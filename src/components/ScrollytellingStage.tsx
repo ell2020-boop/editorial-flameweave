@@ -18,20 +18,17 @@ export function ScrollytellingStage() {
   const [imgError, setImgError] = useState(false);
 
   useEffect(() => {
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const isTouch = window.matchMedia('(pointer: coarse)').matches;
     let rafId = 0;
-    let wrapperTop = 0;
     let wrapperHeight = 1;
     let viewportH = Math.max(1, stickyRef.current?.offsetHeight || window.innerHeight);
-    let lastMeasureW = 0;
     let targetProgress = 0;
     let smoothProgress = 0;
     let initialized = false;
     let lastTime = performance.now();
 
     const applyVisuals = (progress: number) => {
-      if (mediaRef.current && !prefersReduced) {
+      if (mediaRef.current) {
         // Gentle spatial push so the hands open outward as the camera dives into the portal
         const scale = 1.0 + progress * 0.26;
         const shiftY = (0.5 - progress) * 34;
@@ -44,11 +41,19 @@ export function ScrollytellingStage() {
       }
     };
 
-    const syncChapterFromScroll = (scrollY: number, progress: number) => {
-      const rectTop = wrapperTop - scrollY;
-      const rectBottom = rectTop + wrapperHeight;
-      if (rectTop <= viewportH * 0.5 && rectBottom >= viewportH * 0.35) {
-        const nextChapter = getScrollChapter(progress, CINEMA_CHAPTERS.length);
+    const readProgress = () => {
+      const wrapper = wrapperRef.current;
+      if (!wrapper) return;
+      const rect = wrapper.getBoundingClientRect();
+      wrapperHeight = Math.max(1, rect.height);
+      viewportH = Math.max(1, stickyRef.current?.offsetHeight || window.innerHeight);
+      const totalScrollable = Math.max(1, wrapperHeight - viewportH);
+      const rawProgress = -rect.top / totalScrollable;
+      targetProgress = Math.min(1, Math.max(0, rawProgress));
+      morphProgressRef.current = targetProgress;
+
+      if (rect.top <= viewportH * 0.6 && rect.bottom >= viewportH * 0.25) {
+        const nextChapter = getScrollChapter(targetProgress, CINEMA_CHAPTERS.length);
         setActiveChapter((prev) => {
           if (prev !== nextChapter) {
             setManualOverride(null);
@@ -60,7 +65,8 @@ export function ScrollytellingStage() {
     };
 
     const tick = (now: number) => {
-      if (isTouch || prefersReduced) {
+      readProgress();
+      if (isTouch) {
         rafId = 0;
         smoothProgress = targetProgress;
         applyVisuals(smoothProgress);
@@ -83,30 +89,9 @@ export function ScrollytellingStage() {
       rafId = window.requestAnimationFrame(tick);
     };
 
-    const readProgress = () => {
-      const scrollY = window.scrollY;
-      const totalScrollable = Math.max(1, wrapperHeight - viewportH);
-      const rawProgress = (scrollY - wrapperTop) / totalScrollable;
-      targetProgress = Math.min(1, Math.max(0, rawProgress));
-      morphProgressRef.current = targetProgress;
-      syncChapterFromScroll(scrollY, targetProgress);
-    };
-
-    const measure = (force = false) => {
-      const wrapper = wrapperRef.current;
-      if (!wrapper) return;
-      const nextW = window.innerWidth;
-      if (!force && isTouch && initialized && nextW === lastMeasureW) {
-        // Ignore mobile URL bar collapse/expand; svh sticky frame height stays fixed
-        return;
-      }
-      lastMeasureW = nextW;
-      viewportH = Math.max(1, stickyRef.current?.offsetHeight || window.innerHeight);
-      const rect = wrapper.getBoundingClientRect();
-      wrapperTop = rect.top + window.scrollY;
-      wrapperHeight = wrapper.offsetHeight;
+    const syncNow = () => {
       readProgress();
-      if (!initialized || isTouch || prefersReduced) {
+      if (!initialized || isTouch) {
         initialized = true;
         smoothProgress = targetProgress;
         applyVisuals(smoothProgress);
@@ -117,29 +102,24 @@ export function ScrollytellingStage() {
     };
 
     const onScroll = () => {
-      readProgress();
       if (!rafId) {
         lastTime = performance.now();
         rafId = window.requestAnimationFrame(tick);
       }
     };
 
-    const onResize = () => measure(false);
-    const onOrientation = () => measure(true);
-
-    const ro = new ResizeObserver(() => measure(false));
+    const ro = new ResizeObserver(syncNow);
     if (wrapperRef.current) ro.observe(wrapperRef.current);
-    if (!isTouch) ro.observe(document.documentElement);
 
-    measure(true);
+    syncNow();
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onResize, { passive: true });
-    window.addEventListener('orientationchange', onOrientation, { passive: true });
+    window.addEventListener('resize', syncNow, { passive: true });
+    window.addEventListener('orientationchange', syncNow, { passive: true });
     return () => {
       ro.disconnect();
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onResize);
-      window.removeEventListener('orientationchange', onOrientation);
+      window.removeEventListener('resize', syncNow);
+      window.removeEventListener('orientationchange', syncNow);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, []);

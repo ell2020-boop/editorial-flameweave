@@ -92,6 +92,8 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
     if (!container) return;
 
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isTouchMobile =
+      window.matchMedia('(pointer: coarse)').matches && window.innerWidth < 1024;
     let disposed = false;
     let started = false;
     let cleanupScene: (() => void) | null = null;
@@ -116,16 +118,14 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
       let renderer: THREE.WebGLRenderer;
       try {
         renderer = new THREE.WebGLRenderer({
-          antialias: !isSoftwareGl,
+          antialias: !isSoftwareGl && !isTouchMobile,
           alpha: true,
-          powerPreference: 'high-performance',
+          powerPreference: isTouchMobile ? 'default' : 'high-performance',
         });
       } catch {
         return;
       }
 
-    const isTouchMobile =
-      window.matchMedia('(pointer: coarse)').matches && window.innerWidth < 1024;
     const dpr = isSoftwareGl
       ? 1
       : isTouchMobile
@@ -146,7 +146,7 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
     const group = new THREE.Group();
     scene.add(group);
 
-    const count = isSoftwareGl ? 2200 : 4200;
+    const count = isTouchMobile ? 1800 : isSoftwareGl ? 2200 : 4200;
     const posA = new Float32Array(count * 3); // Sphere
     const posB = new Float32Array(count * 3); // Precision Interlocking Torus
     const posC = new Float32Array(count * 3); // Architectural Portal Vortex
@@ -276,11 +276,12 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
       renderer.setSize(w, h, false);
     };
     updateSize(true);
-    if (!isSoftwareGl) {
+    if (!isSoftwareGl && !isTouchMobile) {
       renderer.compile(scene, camera);
     }
 
     let isVisible = false;
+    let contextLost = false;
     let smoothProgress = progressRef.current;
     let targetMouseX = 0;
     let targetMouseY = 0;
@@ -298,12 +299,15 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
     const scheduler = createFrameScheduler(renderer, isSoftwareGl);
 
     const renderFrame = () => {
+      if (contextLost) return;
       const now = performance.now();
       const delta = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
       if (!prefersReduced) elapsed += delta;
 
-      smoothProgress = THREE.MathUtils.damp(smoothProgress, progressRef.current, 6.0, delta);
+      smoothProgress = isTouchMobile || prefersReduced
+        ? progressRef.current
+        : THREE.MathUtils.damp(smoothProgress, progressRef.current, 6.0, delta);
       mouseX = THREE.MathUtils.damp(mouseX, targetMouseX, 3.5, delta);
       mouseY = THREE.MathUtils.damp(mouseY, targetMouseY, 3.5, delta);
 
@@ -352,15 +356,36 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
 
       renderer.render(scene, camera);
 
-      if (isVisible && !document.hidden && !prefersReduced) {
+      if (isVisible && !document.hidden && !contextLost) {
+        if (!prefersReduced || Math.abs(progressRef.current - smoothProgress) > 0.001) {
+          scheduler.scheduleNext(renderFrame);
+        }
+      }
+    };
+
+    const onScrollSync = () => {
+      if (prefersReduced && isVisible && !contextLost && !document.hidden) {
         scheduler.scheduleNext(renderFrame);
       }
+    };
+
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      contextLost = true;
+      scheduler.stop();
+    };
+
+    const onContextRestored = () => {
+      contextLost = false;
+      updateSize(true);
+      lastTime = performance.now();
+      renderFrame();
     };
 
     const io = new IntersectionObserver(
       ([entry]) => {
         const nextVisible = Boolean(entry?.isIntersecting);
-        if (nextVisible && !isVisible && !document.hidden) {
+        if (nextVisible && !isVisible && !document.hidden && !contextLost) {
           isVisible = true;
           lastTime = performance.now();
           scheduler.scheduleNext(renderFrame);
@@ -368,11 +393,11 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
           isVisible = nextVisible;
         }
       },
-      { threshold: 0.02 },
+      { threshold: 0.01 },
     );
 
     const onVisibility = () => {
-      if (!document.hidden && isVisible && !prefersReduced) {
+      if (!document.hidden && isVisible && !contextLost && !prefersReduced) {
         lastTime = performance.now();
         scheduler.scheduleNext(renderFrame);
       }
@@ -381,22 +406,32 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
     const onResize = () => updateSize(false);
     const onOrientation = () => updateSize(true);
 
+    const ro = new ResizeObserver(() => updateSize(false));
+    ro.observe(container);
+
     io.observe(container);
+    renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
+    renderer.domElement.addEventListener('webglcontextrestored', onContextRestored, false);
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('resize', onResize, { passive: true });
     window.addEventListener('orientationchange', onOrientation, { passive: true });
     window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('scroll', onScrollSync, { passive: true });
 
     // Initial static frame so first reveal never flashes empty
     renderer.render(scene, camera);
 
       cleanupScene = () => {
         scheduler.stop();
+        ro.disconnect();
         io.disconnect();
+        renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
+        renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
         document.removeEventListener('visibilitychange', onVisibility);
         window.removeEventListener('resize', onResize);
         window.removeEventListener('orientationchange', onOrientation);
         window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('scroll', onScrollSync);
         disposeObjectTree(scene);
         renderer.dispose();
         if (renderer.domElement.parentNode === container) {
@@ -411,7 +446,7 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
           startScene();
         }
       },
-      { rootMargin: '600px 0px' },
+      { rootMargin: isTouchMobile ? '500px 0px' : '600px 0px' },
     );
     bootIo.observe(container);
 
@@ -420,10 +455,13 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
       cancelIdleCallback?: (id: number) => void;
     };
 
-    if (typeof win.requestIdleCallback === 'function') {
-      idleId = win.requestIdleCallback(startScene, { timeout: 900 });
-    } else {
-      timerId = window.setTimeout(startScene, 650);
+    // On mobile, strictly wait until user scrolls near the stage so HeroScene stays silky smooth
+    if (!isTouchMobile) {
+      if (typeof win.requestIdleCallback === 'function') {
+        idleId = win.requestIdleCallback(startScene, { timeout: 900 });
+      } else {
+        timerId = window.setTimeout(startScene, 650);
+      }
     }
 
     return () => {

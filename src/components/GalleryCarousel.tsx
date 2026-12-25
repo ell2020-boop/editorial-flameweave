@@ -83,13 +83,9 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
 
   // Spatial depth parallax on the golden exhibition archway (1:1 on touch, damped on desktop wheels)
   useEffect(() => {
-    if (prefersReduced || !isInView) return;
+    if (!isInView) return;
     const isTouch = window.matchMedia('(pointer: coarse)').matches;
     let rafId = 0;
-    let sectionTop = 0;
-    let sectionHeight = 1;
-    let viewportH = Math.max(1, window.innerHeight);
-    let lastMeasureW = 0;
     let targetProgress = 0;
     let smoothProgress = 0;
     let initialized = false;
@@ -104,12 +100,16 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
     };
 
     const readProgress = () => {
-      const total = Math.max(1, viewportH + sectionHeight);
-      const rectTop = sectionTop - window.scrollY;
-      targetProgress = Math.min(1, Math.max(0, (viewportH - rectTop) / total));
+      const el = sectionRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const viewportH = Math.max(1, window.innerHeight);
+      const total = Math.max(1, viewportH + rect.height);
+      targetProgress = Math.min(1, Math.max(0, (viewportH - rect.top) / total));
     };
 
     const tick = (now: number) => {
+      readProgress();
       if (isTouch) {
         rafId = 0;
         smoothProgress = targetProgress;
@@ -133,18 +133,7 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
       rafId = window.requestAnimationFrame(tick);
     };
 
-    const measure = (force = false) => {
-      const el = sectionRef.current;
-      if (!el) return;
-      const nextW = window.innerWidth;
-      if (!force && isTouch && initialized && nextW === lastMeasureW) {
-        return;
-      }
-      lastMeasureW = nextW;
-      viewportH = Math.max(1, window.innerHeight);
-      const rect = el.getBoundingClientRect();
-      sectionTop = rect.top + window.scrollY;
-      sectionHeight = rect.height;
+    const syncNow = () => {
       readProgress();
       if (!initialized || isTouch) {
         initialized = true;
@@ -157,31 +146,27 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
     };
 
     const onScroll = () => {
-      readProgress();
       if (!rafId) {
         lastTime = performance.now();
         rafId = window.requestAnimationFrame(tick);
       }
     };
 
-    const onResize = () => measure(false);
-    const onOrientation = () => measure(true);
-
-    const ro = new ResizeObserver(() => measure(false));
+    const ro = new ResizeObserver(syncNow);
     if (sectionRef.current) ro.observe(sectionRef.current);
 
-    measure(true);
+    syncNow();
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onResize, { passive: true });
-    window.addEventListener('orientationchange', onOrientation, { passive: true });
+    window.addEventListener('resize', syncNow, { passive: true });
+    window.addEventListener('orientationchange', syncNow, { passive: true });
     return () => {
       ro.disconnect();
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onResize);
-      window.removeEventListener('orientationchange', onOrientation);
+      window.removeEventListener('resize', syncNow);
+      window.removeEventListener('orientationchange', syncNow);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [isInView, prefersReduced]);
+  }, [isInView]);
 
   const counts = useMemo(() => getCategoryCounts(PROJECTS), []);
   const visibleProjects = useMemo(() => filterProjects(PROJECTS, category), [category]);
@@ -219,6 +204,20 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     dragStartX.current = e.clientX;
     dragStartY.current = e.clientY;
+    if (e.pointerType === 'mouse') {
+      setIsDragging((prev) => (prev ? prev : true));
+    }
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' || dragStartX.current === null || dragStartY.current === null) {
+      return;
+    }
+    const dx = Math.abs(e.clientX - dragStartX.current);
+    const dy = Math.abs(e.clientY - dragStartY.current);
+    if (dx > 12 && dx > dy * 1.2) {
+      setIsDragging((prev) => (prev ? prev : true));
+    }
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -227,6 +226,7 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
     const dy = e.clientY - dragStartY.current;
     dragStartX.current = null;
     dragStartY.current = null;
+    setIsDragging((prev) => (prev ? false : prev));
     if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.35) {
       step(dx < 0 ? 1 : -1);
     }
@@ -330,14 +330,9 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
           data-cursor="DRAG"
           tabIndex={0}
           onKeyDown={handleStageKeyDown}
-          onPointerDown={(e) => {
-            setIsDragging((prev) => (prev ? prev : true));
-            handlePointerDown(e);
-          }}
-          onPointerUp={(e) => {
-            setIsDragging((prev) => (prev ? false : prev));
-            handlePointerUp(e);
-          }}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
           onPointerLeave={() => {
             dragStartX.current = null;
             dragStartY.current = null;
