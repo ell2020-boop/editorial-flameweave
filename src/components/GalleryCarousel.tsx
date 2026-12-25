@@ -53,7 +53,8 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
       setIsCompact(compact);
     };
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const syncMotion = () => setPrefersReduced(mq.matches);
+    const isDesktopFine = window.matchMedia('(pointer: fine)').matches;
+    const syncMotion = () => setPrefersReduced(isDesktopFine && mq.matches);
     const syncVisibility = () => setIsTabHidden(document.hidden);
 
     syncViewport();
@@ -81,10 +82,9 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
     return () => io.disconnect();
   }, []);
 
-  // Spatial depth parallax on the golden exhibition archway (1:1 on touch, damped on desktop wheels)
+  // Spatial depth parallax on the golden exhibition archway (unified damped flow across desktop & mobile)
   useEffect(() => {
     if (!isInView) return;
-    const isTouch = window.matchMedia('(pointer: coarse)').matches;
     let rafId = 0;
     let targetProgress = 0;
     let smoothProgress = 0;
@@ -110,13 +110,6 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
 
     const tick = (now: number) => {
       readProgress();
-      if (isTouch) {
-        rafId = 0;
-        smoothProgress = targetProgress;
-        applyDepth(smoothProgress);
-        return;
-      }
-
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
       const alpha = 1 - Math.exp(-14 * dt);
@@ -135,7 +128,7 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
 
     const syncNow = () => {
       readProgress();
-      if (!initialized || isTouch) {
+      if (!initialized) {
         initialized = true;
         smoothProgress = targetProgress;
         applyDepth(smoothProgress);
@@ -177,7 +170,7 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
   const shouldAutoAdvance =
     !isDragging &&
     isInView &&
-    !prefersReduced &&
+    (!prefersReduced || isCompact) &&
     !isTabHidden &&
     visibleProjects.length > 1;
 

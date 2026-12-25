@@ -9,8 +9,9 @@ export function ScrollProgress() {
   const barRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const isTouch = window.matchMedia('(pointer: coarse)').matches;
+    const isDesktopFine = window.matchMedia('(pointer: fine)').matches;
+    const prefersReduced =
+      isDesktopFine && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let rafId = 0;
     let docHeight = 0;
     let targetProgress = 0;
@@ -28,7 +29,7 @@ export function ScrollProgress() {
     const measureDoc = () => {
       docHeight = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
       targetProgress = docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
-      if (!initialized || isTouch || prefersReduced) {
+      if (!initialized || prefersReduced) {
         initialized = true;
         currentProgress = targetProgress;
         applyBar(currentProgress);
@@ -39,7 +40,7 @@ export function ScrollProgress() {
     };
 
     const tick = (now: number) => {
-      if (isTouch || prefersReduced) {
+      if (prefersReduced) {
         rafId = 0;
         currentProgress = targetProgress;
         applyBar(currentProgress);

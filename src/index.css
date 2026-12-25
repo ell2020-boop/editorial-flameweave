@@ -279,8 +279,8 @@
   text-wrap: balance;
 }
 
-/* Reduced motion compliance: pause infinite ambient motion while keeping layout & interactive states readable */
-@media (prefers-reduced-motion: reduce) {
+/* Reduced motion compliance on fine-pointer desktop devices (prevents mobile Battery Saver from freezing the experience) */
+@media (prefers-reduced-motion: reduce) and (pointer: fine) {
   .scroll-cue-line,
   .marquee-track,
   .intro-gold-sheen,

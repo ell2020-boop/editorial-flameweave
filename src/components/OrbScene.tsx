@@ -91,9 +91,10 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
     const container = mountRef.current;
     if (!container) return;
 
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const isTouchMobile =
       window.matchMedia('(pointer: coarse)').matches && window.innerWidth < 1024;
+    const prefersReduced =
+      !isTouchMobile && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let disposed = false;
     let started = false;
     let cleanupScene: (() => void) | null = null;
@@ -305,7 +306,7 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
       lastTime = now;
       if (!prefersReduced) elapsed += delta;
 
-      smoothProgress = isTouchMobile || prefersReduced
+      smoothProgress = prefersReduced
         ? progressRef.current
         : THREE.MathUtils.damp(smoothProgress, progressRef.current, 6.0, delta);
       mouseX = THREE.MathUtils.damp(mouseX, targetMouseX, 3.5, delta);

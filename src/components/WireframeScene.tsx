@@ -296,9 +296,10 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
     const container = mountRef.current;
     if (!container) return;
 
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const isTouchMobile =
       window.matchMedia('(pointer: coarse)').matches && window.innerWidth < 1024;
+    const prefersReduced =
+      !isTouchMobile && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let disposed = false;
     let started = false;
     let cleanupScene: (() => void) | null = null;

@@ -28,7 +28,10 @@ export function Preloader() {
   const [ignited, setIgnited] = useState(false);
   const [phase, setPhase] = useState<IntroPhase>(() => {
     if (typeof window === 'undefined') return 'done';
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'done' : 'loading';
+    const isDesktopFine = window.matchMedia('(pointer: fine)').matches;
+    return isDesktopFine && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? 'done'
+      : 'loading';
   });
 
   useEffect(() => {

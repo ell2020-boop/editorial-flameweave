@@ -18,7 +18,6 @@ export function ScrollytellingStage() {
   const [imgError, setImgError] = useState(false);
 
   useEffect(() => {
-    const isTouch = window.matchMedia('(pointer: coarse)').matches;
     let rafId = 0;
     let wrapperHeight = 1;
     let viewportH = Math.max(1, stickyRef.current?.offsetHeight || window.innerHeight);
@@ -66,13 +65,6 @@ export function ScrollytellingStage() {
 
     const tick = (now: number) => {
       readProgress();
-      if (isTouch) {
-        rafId = 0;
-        smoothProgress = targetProgress;
-        applyVisuals(smoothProgress);
-        return;
-      }
-
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
       const alpha = 1 - Math.exp(-14 * dt);
@@ -91,7 +83,7 @@ export function ScrollytellingStage() {
 
     const syncNow = () => {
       readProgress();
-      if (!initialized || isTouch) {
+      if (!initialized) {
         initialized = true;
         smoothProgress = targetProgress;
         applyVisuals(smoothProgress);

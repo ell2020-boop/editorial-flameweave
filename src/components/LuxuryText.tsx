@@ -74,7 +74,8 @@ export function LuxuryText({
   const [visible, setVisible] = useState(() => {
     if (typeof trigger === 'boolean') return trigger;
     if (typeof window === 'undefined') return true;
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isDesktopFine = window.matchMedia('(pointer: fine)').matches;
+    return isDesktopFine && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   });
 
   useEffect(() => {
