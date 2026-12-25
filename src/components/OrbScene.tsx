@@ -124,7 +124,13 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
         return;
       }
 
-    const dpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.35);
+    const isTouchMobile =
+      window.matchMedia('(pointer: coarse)').matches && window.innerWidth < 1024;
+    const dpr = isSoftwareGl
+      ? 1
+      : isTouchMobile
+        ? 1
+        : Math.min(window.devicePixelRatio || 1, 1.35);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setPixelRatio(dpr);
     renderer.setClearColor(0x000000, 0);
@@ -244,18 +250,32 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
 
     let winW = Math.max(1, window.innerWidth);
     let winH = Math.max(1, window.innerHeight);
+    let lastCanvasW = 0;
+    let lastCanvasH = 0;
 
-    const updateSize = () => {
-      winW = Math.max(1, window.innerWidth);
-      winH = Math.max(1, window.innerHeight);
+    const updateSize = (force = false) => {
+      const nextWinW = Math.max(1, window.innerWidth);
+      const nextWinH = Math.max(1, window.innerHeight);
       const rect = container.getBoundingClientRect();
       const w = Math.max(1, Math.floor(rect.width));
       const h = Math.max(1, Math.floor(rect.height));
+      if (
+        !force &&
+        isTouchMobile &&
+        w === lastCanvasW &&
+        Math.abs(h - lastCanvasH) < 180
+      ) {
+        return;
+      }
+      winW = nextWinW;
+      winH = nextWinH;
+      lastCanvasW = w;
+      lastCanvasH = h;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
     };
-    updateSize();
+    updateSize(true);
     if (!isSoftwareGl) {
       renderer.compile(scene, camera);
     }
@@ -358,9 +378,13 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
       }
     };
 
+    const onResize = () => updateSize(false);
+    const onOrientation = () => updateSize(true);
+
     io.observe(container);
     document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('resize', updateSize, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('orientationchange', onOrientation, { passive: true });
     window.addEventListener('pointermove', onPointerMove, { passive: true });
 
     // Initial static frame so first reveal never flashes empty
@@ -370,7 +394,8 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
         scheduler.stop();
         io.disconnect();
         document.removeEventListener('visibilitychange', onVisibility);
-        window.removeEventListener('resize', updateSize);
+        window.removeEventListener('resize', onResize);
+        window.removeEventListener('orientationchange', onOrientation);
         window.removeEventListener('pointermove', onPointerMove);
         disposeObjectTree(scene);
         renderer.dispose();

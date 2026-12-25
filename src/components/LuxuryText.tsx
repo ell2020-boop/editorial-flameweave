@@ -46,7 +46,7 @@ function getSharedObserver(threshold: number): IntersectionObserver {
           }
         }
       },
-      { threshold, rootMargin: '0px 0px -36px 0px' },
+      { threshold, rootMargin: '0px 0px -12px 0px' },
     );
     observerPool.set(threshold, observer);
   }
@@ -67,7 +67,7 @@ export function LuxuryText({
   maxTotalStaggerMs = 680,
   className = '',
   as = 'span',
-  threshold = 0.12,
+  threshold = 0.04,
   trigger,
 }: LuxuryTextProps) {
   const ref = useRef<HTMLElement | null>(null);

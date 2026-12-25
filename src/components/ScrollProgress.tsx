@@ -10,6 +10,7 @@ export function ScrollProgress() {
 
   useEffect(() => {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isTouch = window.matchMedia('(pointer: coarse)').matches;
     let rafId = 0;
     let docHeight = 0;
     let targetProgress = 0;
@@ -27,7 +28,7 @@ export function ScrollProgress() {
     const measureDoc = () => {
       docHeight = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
       targetProgress = docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
-      if (!initialized || prefersReduced) {
+      if (!initialized || isTouch || prefersReduced) {
         initialized = true;
         currentProgress = targetProgress;
         applyBar(currentProgress);
@@ -38,6 +39,13 @@ export function ScrollProgress() {
     };
 
     const tick = (now: number) => {
+      if (isTouch || prefersReduced) {
+        rafId = 0;
+        currentProgress = targetProgress;
+        applyBar(currentProgress);
+        return;
+      }
+
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
       const alpha = 1 - Math.exp(-18 * dt);
@@ -56,11 +64,6 @@ export function ScrollProgress() {
 
     const onScroll = () => {
       targetProgress = docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
-      if (prefersReduced) {
-        currentProgress = targetProgress;
-        applyBar(currentProgress);
-        return;
-      }
       if (!rafId) {
         lastTime = performance.now();
         rafId = window.requestAnimationFrame(tick);
@@ -73,10 +76,12 @@ export function ScrollProgress() {
     measureDoc();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', measureDoc, { passive: true });
+    window.addEventListener('orientationchange', measureDoc, { passive: true });
     return () => {
       ro.disconnect();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', measureDoc);
+      window.removeEventListener('orientationchange', measureDoc);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, []);

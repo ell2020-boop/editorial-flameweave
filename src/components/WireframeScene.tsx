@@ -327,7 +327,13 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
         return;
       }
 
-    const dpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+    const isTouchMobile =
+      window.matchMedia('(pointer: coarse)').matches && window.innerWidth < 1024;
+    const dpr = isSoftwareGl
+      ? 1
+      : isTouchMobile
+        ? 1
+        : Math.min(window.devicePixelRatio || 1, 1.5);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setPixelRatio(dpr);
     renderer.setClearColor(0x000000, 0);
@@ -352,21 +358,37 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
       stageGroup.add(m);
     });
 
-    const updateSize = () => {
+    let lastCanvasW = 0;
+    let lastCanvasH = 0;
+    const updateSize = (force = false) => {
       const rect = container.getBoundingClientRect();
       const w = Math.max(1, Math.floor(rect.width));
       const h = Math.max(1, Math.floor(rect.height));
+      if (
+        !force &&
+        isTouchMobile &&
+        w === lastCanvasW &&
+        Math.abs(h - lastCanvasH) < 180
+      ) {
+        return;
+      }
+      lastCanvasW = w;
+      lastCanvasH = h;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
     };
-    updateSize();
+    updateSize(true);
     if (!isSoftwareGl) {
       renderer.compile(scene, camera);
     }
 
-    // Pointer drag-to-orbit directly on the 3D blueprint
+    // Pointer drag-to-orbit directly on the 3D blueprint (never hijacks vertical phone scrolling)
     let isDragging = false;
+    let activePointerId: number | null = null;
+    let touchLockedAxis: 'none' | 'horizontal' | 'vertical' = 'none';
+    let startX = 0;
+    let startY = 0;
     let lastX = 0;
     let lastY = 0;
     let userYaw = 0.52;
@@ -375,11 +397,35 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
     let targetPitch = 0.08;
 
     const onDown = (e: PointerEvent) => {
-      isDragging = true;
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      activePointerId = e.pointerId;
+      startX = e.clientX;
+      startY = e.clientY;
       lastX = e.clientX;
       lastY = e.clientY;
+      if (e.pointerType === 'mouse') {
+        isDragging = true;
+        touchLockedAxis = 'horizontal';
+      } else {
+        isDragging = false;
+        touchLockedAxis = 'none';
+      }
     };
     const onMove = (e: PointerEvent) => {
+      if (activePointerId !== e.pointerId) return;
+      if (e.pointerType !== 'mouse' && touchLockedAxis === 'none') {
+        const totalDx = Math.abs(e.clientX - startX);
+        const totalDy = Math.abs(e.clientY - startY);
+        if (totalDx < 6 && totalDy < 6) return;
+        if (totalDx > totalDy * 1.15) {
+          touchLockedAxis = 'horizontal';
+          isDragging = true;
+        } else {
+          touchLockedAxis = 'vertical';
+          activePointerId = null;
+          return;
+        }
+      }
       if (!isDragging) return;
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
@@ -388,13 +434,17 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
       targetYaw += dx * 0.008;
       targetPitch = Math.max(-0.28, Math.min(0.45, targetPitch + dy * 0.005));
     };
-    const onUp = () => {
+    const onUp = (e: PointerEvent) => {
+      if (activePointerId !== null && e.pointerId !== activePointerId) return;
       isDragging = false;
+      activePointerId = null;
+      touchLockedAxis = 'none';
     };
 
-    container.addEventListener('pointerdown', onDown);
+    container.addEventListener('pointerdown', onDown, { passive: true });
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerup', onUp, { passive: true });
+    window.addEventListener('pointercancel', onUp, { passive: true });
 
     let isVisible = false;
     let lastTime = performance.now();
@@ -451,9 +501,13 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
       }
     };
 
+    const onResize = () => updateSize(false);
+    const onOrientation = () => updateSize(true);
+
     io.observe(container);
     document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('resize', updateSize, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('orientationchange', onOrientation, { passive: true });
     renderer.render(scene, camera);
 
       cleanupScene = () => {
@@ -463,7 +517,9 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
         container.removeEventListener('pointerdown', onDown);
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
-        window.removeEventListener('resize', updateSize);
+        window.removeEventListener('pointercancel', onUp);
+        window.removeEventListener('resize', onResize);
+        window.removeEventListener('orientationchange', onOrientation);
         disposeObjectTree(scene);
         renderer.dispose();
         if (renderer.domElement.parentNode === container) {
@@ -510,7 +566,7 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
       data-cursor="DRAG"
       role="img"
       aria-label="Interactive rotating 3D architectural wireframe blueprint, drag to orbit"
-      className="h-full w-full cursor-grab active:cursor-grabbing"
+      className="h-full w-full touch-pan-y cursor-grab active:cursor-grabbing"
     />
   );
 }

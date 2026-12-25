@@ -155,7 +155,13 @@ export function HeroScene() {
       return;
     }
 
-    const dpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.35);
+    const isTouchMobile =
+      window.matchMedia('(pointer: coarse)').matches && window.innerWidth < 1024;
+    const dpr = isSoftwareGl
+      ? 1
+      : isTouchMobile
+        ? 1
+        : Math.min(window.devicePixelRatio || 1, 1.35);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
@@ -291,14 +297,31 @@ export function HeroScene() {
 
     let winW = Math.max(1, window.innerWidth);
     let winH = Math.max(1, window.innerHeight);
+    let lastCanvasW = 0;
+    let lastCanvasH = 0;
 
-    // Sizing helper: place sculpture boldly right of center on desktop
-    const updateSize = () => {
-      winW = Math.max(1, window.innerWidth);
-      winH = Math.max(1, window.innerHeight);
+    // Sizing helper: place sculpture boldly right of center on desktop.
+    // On mobile, skip tiny height-only resizes caused by browser URL bar collapsing mid-scroll.
+    const updateSize = (force = false) => {
+      const nextWinW = Math.max(1, window.innerWidth);
+      const nextWinH = Math.max(1, window.innerHeight);
       const rect = container.getBoundingClientRect();
       const w = Math.max(1, Math.floor(rect.width));
       const h = Math.max(1, Math.floor(rect.height));
+
+      if (
+        !force &&
+        isTouchMobile &&
+        w === lastCanvasW &&
+        Math.abs(h - lastCanvasH) < 180
+      ) {
+        return;
+      }
+
+      winW = nextWinW;
+      winH = nextWinH;
+      lastCanvasW = w;
+      lastCanvasH = h;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
@@ -315,7 +338,7 @@ export function HeroScene() {
       }
     };
 
-    updateSize();
+    updateSize(true);
     if (!isSoftwareGl) {
       renderer.compile(scene, camera);
     }
@@ -429,9 +452,13 @@ export function HeroScene() {
       }
     };
 
+    const onResize = () => updateSize(false);
+    const onOrientation = () => updateSize(true);
+
     io.observe(container);
     document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('resize', updateSize, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('orientationchange', onOrientation, { passive: true });
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
@@ -441,7 +468,8 @@ export function HeroScene() {
       scheduler.stop();
       io.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener('resize', updateSize);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onOrientation);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('scroll', onScroll);
       disposeObjectTree(scene);

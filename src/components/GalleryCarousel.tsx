@@ -42,6 +42,7 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const hallBackdropRef = useRef<HTMLDivElement | null>(null);
   const dragStartX = useRef<number | null>(null);
+  const dragStartY = useRef<number | null>(null);
   const isCompactRef = useRef(false);
   const [isCompact, setIsCompact] = useState(false);
 
@@ -80,13 +81,15 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
     return () => io.disconnect();
   }, []);
 
-  // Spatial depth parallax on the golden exhibition archway (cached geometry + damped compositor transform)
+  // Spatial depth parallax on the golden exhibition archway (1:1 on touch, damped on desktop wheels)
   useEffect(() => {
     if (prefersReduced || !isInView) return;
+    const isTouch = window.matchMedia('(pointer: coarse)').matches;
     let rafId = 0;
     let sectionTop = 0;
     let sectionHeight = 1;
     let viewportH = Math.max(1, window.innerHeight);
+    let lastMeasureW = 0;
     let targetProgress = 0;
     let smoothProgress = 0;
     let initialized = false;
@@ -107,6 +110,13 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
     };
 
     const tick = (now: number) => {
+      if (isTouch) {
+        rafId = 0;
+        smoothProgress = targetProgress;
+        applyDepth(smoothProgress);
+        return;
+      }
+
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
       const alpha = 1 - Math.exp(-14 * dt);
@@ -123,15 +133,20 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
       rafId = window.requestAnimationFrame(tick);
     };
 
-    const measure = () => {
+    const measure = (force = false) => {
       const el = sectionRef.current;
       if (!el) return;
+      const nextW = window.innerWidth;
+      if (!force && isTouch && initialized && nextW === lastMeasureW) {
+        return;
+      }
+      lastMeasureW = nextW;
       viewportH = Math.max(1, window.innerHeight);
       const rect = el.getBoundingClientRect();
       sectionTop = rect.top + window.scrollY;
       sectionHeight = rect.height;
       readProgress();
-      if (!initialized) {
+      if (!initialized || isTouch) {
         initialized = true;
         smoothProgress = targetProgress;
         applyDepth(smoothProgress);
@@ -149,16 +164,21 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
       }
     };
 
-    const ro = new ResizeObserver(measure);
+    const onResize = () => measure(false);
+    const onOrientation = () => measure(true);
+
+    const ro = new ResizeObserver(() => measure(false));
     if (sectionRef.current) ro.observe(sectionRef.current);
 
-    measure();
+    measure(true);
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', measure, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('orientationchange', onOrientation, { passive: true });
     return () => {
       ro.disconnect();
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', measure);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onOrientation);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [isInView, prefersReduced]);
@@ -198,13 +218,16 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     dragStartX.current = e.clientX;
+    dragStartY.current = e.clientY;
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (dragStartX.current === null) return;
+    if (dragStartX.current === null || dragStartY.current === null) return;
     const dx = e.clientX - dragStartX.current;
+    const dy = e.clientY - dragStartY.current;
     dragStartX.current = null;
-    if (Math.abs(dx) > 48) {
+    dragStartY.current = null;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.35) {
       step(dx < 0 ? 1 : -1);
     }
   };
@@ -317,13 +340,15 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
           }}
           onPointerLeave={() => {
             dragStartX.current = null;
+            dragStartY.current = null;
             setIsDragging((prev) => (prev ? false : prev));
           }}
           onPointerCancel={() => {
             dragStartX.current = null;
+            dragStartY.current = null;
             setIsDragging((prev) => (prev ? false : prev));
           }}
-          className="relative mt-14 flex h-[320px] select-none items-center justify-center focus:outline-none sm:h-[400px] md:mt-20 md:h-[460px] lg:h-[510px]"
+          className="relative mt-14 flex h-[320px] touch-pan-y select-none items-center justify-center focus:outline-none sm:h-[400px] md:mt-20 md:h-[460px] lg:h-[510px]"
           style={{ perspective: '1450px' }}
         >
           {/* Subtle museum floor ambient pool reflection directly below active plate */}

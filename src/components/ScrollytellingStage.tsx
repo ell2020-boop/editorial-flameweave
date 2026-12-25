@@ -9,6 +9,7 @@ import { OrbScene } from './OrbScene';
  */
 export function ScrollytellingStage() {
   const wrapperRef = useRef<HTMLElement | null>(null);
+  const stickyRef = useRef<HTMLDivElement | null>(null);
   const mediaRef = useRef<HTMLDivElement | null>(null);
   const progressLineRef = useRef<HTMLDivElement | null>(null);
   const morphProgressRef = useRef(0);
@@ -18,10 +19,12 @@ export function ScrollytellingStage() {
 
   useEffect(() => {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isTouch = window.matchMedia('(pointer: coarse)').matches;
     let rafId = 0;
     let wrapperTop = 0;
     let wrapperHeight = 1;
-    let viewportH = Math.max(1, window.innerHeight);
+    let viewportH = Math.max(1, stickyRef.current?.offsetHeight || window.innerHeight);
+    let lastMeasureW = 0;
     let targetProgress = 0;
     let smoothProgress = 0;
     let initialized = false;
@@ -57,6 +60,13 @@ export function ScrollytellingStage() {
     };
 
     const tick = (now: number) => {
+      if (isTouch || prefersReduced) {
+        rafId = 0;
+        smoothProgress = targetProgress;
+        applyVisuals(smoothProgress);
+        return;
+      }
+
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
       const alpha = 1 - Math.exp(-14 * dt);
@@ -82,15 +92,21 @@ export function ScrollytellingStage() {
       syncChapterFromScroll(scrollY, targetProgress);
     };
 
-    const measure = () => {
+    const measure = (force = false) => {
       const wrapper = wrapperRef.current;
       if (!wrapper) return;
-      viewportH = Math.max(1, window.innerHeight);
+      const nextW = window.innerWidth;
+      if (!force && isTouch && initialized && nextW === lastMeasureW) {
+        // Ignore mobile URL bar collapse/expand; svh sticky frame height stays fixed
+        return;
+      }
+      lastMeasureW = nextW;
+      viewportH = Math.max(1, stickyRef.current?.offsetHeight || window.innerHeight);
       const rect = wrapper.getBoundingClientRect();
       wrapperTop = rect.top + window.scrollY;
       wrapperHeight = wrapper.offsetHeight;
       readProgress();
-      if (!initialized || prefersReduced) {
+      if (!initialized || isTouch || prefersReduced) {
         initialized = true;
         smoothProgress = targetProgress;
         applyVisuals(smoothProgress);
@@ -102,28 +118,28 @@ export function ScrollytellingStage() {
 
     const onScroll = () => {
       readProgress();
-      if (prefersReduced) {
-        smoothProgress = targetProgress;
-        applyVisuals(smoothProgress);
-        return;
-      }
       if (!rafId) {
         lastTime = performance.now();
         rafId = window.requestAnimationFrame(tick);
       }
     };
 
-    const ro = new ResizeObserver(measure);
-    if (wrapperRef.current) ro.observe(wrapperRef.current);
-    ro.observe(document.documentElement);
+    const onResize = () => measure(false);
+    const onOrientation = () => measure(true);
 
-    measure();
+    const ro = new ResizeObserver(() => measure(false));
+    if (wrapperRef.current) ro.observe(wrapperRef.current);
+    if (!isTouch) ro.observe(document.documentElement);
+
+    measure(true);
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', measure, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('orientationchange', onOrientation, { passive: true });
     return () => {
       ro.disconnect();
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', measure);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onOrientation);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, []);
@@ -147,13 +163,16 @@ export function ScrollytellingStage() {
       id="manifesto"
       ref={wrapperRef}
       aria-label="Design Manifesto"
-      className="relative h-[225vh] md:h-[265vh] bg-[#000000]"
+      className="relative h-[225svh] md:h-[265vh] bg-[#000000]"
     >
-      <div className="sticky top-0 flex h-[100svh] w-full flex-col justify-between overflow-hidden bg-[#000000]">
-        {/* Sculpted hands blended into pure #000000 */}
+      <div
+        ref={stickyRef}
+        className="sticky top-0 flex h-[100svh] w-full flex-col justify-between overflow-hidden bg-[#000000]"
+      >
+        {/* Sculpted hands blended into pure #000000 (isolated so WebGL canvas stays on its own layer) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
+          className="pointer-events-none absolute inset-0 isolate flex items-center justify-center overflow-hidden"
         >
           <div
             ref={mediaRef}
