@@ -66,6 +66,7 @@
 }
 
 .scroll-cue-line {
+  will-change: transform, opacity;
   animation: cue-glide 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
@@ -82,6 +83,7 @@
 .marquee-track {
   display: flex;
   width: max-content;
+  will-change: transform;
   animation: marquee-scroll 46s linear infinite;
 }
 
@@ -114,6 +116,7 @@
 
 .carousel-progress-bar {
   transform-origin: left center;
+  will-change: transform;
   animation: carousel-progress 2800ms linear forwards;
 }
 
@@ -159,6 +162,7 @@
 }
 
 .intro-spark {
+  will-change: transform, opacity;
   animation: intro-spark-drift var(--dur, 1800ms) ease-out var(--delay, 0ms) infinite;
 }
 

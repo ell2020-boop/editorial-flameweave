@@ -25,6 +25,7 @@ export function ProjectPlate({
         <img
           src={project.image}
           alt={project.imageAlt ?? `${project.client} website showcase`}
+          decoding="async"
           referrerPolicy="no-referrer"
           loading={eager || project.featured ? 'eager' : 'lazy'}
           onError={() => setImgError(true)}

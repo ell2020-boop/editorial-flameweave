@@ -342,6 +342,9 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
       renderer.setSize(w, h, false);
     };
     updateSize();
+    if (!isSoftwareGl) {
+      renderer.compile(scene, camera);
+    }
 
     // Pointer drag-to-orbit directly on the 3D blueprint
     let isDragging = false;
@@ -403,7 +406,7 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
 
       renderer.render(scene, camera);
 
-      if (isVisible && !prefersReduced) {
+      if (isVisible && !document.hidden && !prefersReduced) {
         scheduler.scheduleNext(renderFrame);
       }
     };
@@ -411,10 +414,10 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
     const io = new IntersectionObserver(
       ([entry]) => {
         const nextVisible = Boolean(entry?.isIntersecting);
-        if (nextVisible && !isVisible) {
+        if (nextVisible && !isVisible && !document.hidden) {
           isVisible = true;
           lastTime = performance.now();
-          renderFrame();
+          scheduler.scheduleNext(renderFrame);
         } else {
           isVisible = nextVisible;
         }
@@ -422,13 +425,22 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
       { threshold: 0.05 },
     );
 
+    const onVisibility = () => {
+      if (!document.hidden && isVisible && !prefersReduced) {
+        lastTime = performance.now();
+        scheduler.scheduleNext(renderFrame);
+      }
+    };
+
     io.observe(container);
+    document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('resize', updateSize, { passive: true });
     renderer.render(scene, camera);
 
     return () => {
       scheduler.stop();
       io.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
       container.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);

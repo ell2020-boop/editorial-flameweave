@@ -1,21 +1,29 @@
 import * as THREE from 'three';
 
+let cachedIsSoftwareWebGL: boolean | null = null;
+
 /**
  * Detect software WebGL rasterizers (SwiftShader, llvmpipe, WARP) from the
- * actual renderer string — used strictly to tune pixel ratio, antialiasing,
- * and software frame pacing without changing what objects appear in the scene.
+ * actual renderer string — cached after the first probe so mounting multiple
+ * 3D scenes never creates redundant WebGL contexts.
  */
 export function detectSoftwareWebGL(): boolean {
+  if (cachedIsSoftwareWebGL !== null) return cachedIsSoftwareWebGL;
   try {
     const canvas = document.createElement('canvas');
     const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
-    if (!gl) return true;
+    if (!gl) {
+      cachedIsSoftwareWebGL = true;
+      return true;
+    }
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
     const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
     const gpu = String(gl.getParameter(param) || '');
     gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+    cachedIsSoftwareWebGL = /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+    return cachedIsSoftwareWebGL;
   } catch {
+    cachedIsSoftwareWebGL = true;
     return true;
   }
 }

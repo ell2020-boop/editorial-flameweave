@@ -223,7 +223,12 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
     const portalRingB = addRing(2.15, 0.1, 0.0);
     portalRingB.position.z = 3.05;
 
+    let winW = Math.max(1, window.innerWidth);
+    let winH = Math.max(1, window.innerHeight);
+
     const updateSize = () => {
+      winW = Math.max(1, window.innerWidth);
+      winH = Math.max(1, window.innerHeight);
       const rect = container.getBoundingClientRect();
       const w = Math.max(1, Math.floor(rect.width));
       const h = Math.max(1, Math.floor(rect.height));
@@ -232,6 +237,9 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
       renderer.setSize(w, h, false);
     };
     updateSize();
+    if (!isSoftwareGl) {
+      renderer.compile(scene, camera);
+    }
 
     let isVisible = false;
     let smoothProgress = progressRef.current;
@@ -244,8 +252,8 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
 
     const onPointerMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
-      targetMouseX = (e.clientX / window.innerWidth - 0.5) * 2;
-      targetMouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+      targetMouseX = (e.clientX / winW - 0.5) * 2;
+      targetMouseY = (e.clientY / winH - 0.5) * 2;
     };
 
     const scheduler = createFrameScheduler(renderer, isSoftwareGl);
@@ -290,7 +298,7 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
       const camZ = 6.35 - p * 2.25 - divePush * 1.85;
 
       const targetFov = 44 + p * 8 + divePush * 9;
-      if (Math.abs(camera.fov - targetFov) > 0.05) {
+      if (Math.abs(camera.fov - targetFov) > 0.005) {
         camera.fov = targetFov;
         camera.updateProjectionMatrix();
       }
@@ -316,7 +324,7 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
         if (nextVisible && !isVisible && !document.hidden) {
           isVisible = true;
           lastTime = performance.now();
-          renderFrame();
+          scheduler.scheduleNext(renderFrame);
         } else {
           isVisible = nextVisible;
         }

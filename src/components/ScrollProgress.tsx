@@ -9,30 +9,74 @@ export function ScrollProgress() {
   const barRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let rafId = 0;
+    let docHeight = 0;
+    let targetProgress = 0;
+    let currentProgress = 0;
+    let initialized = false;
+    let lastTime = performance.now();
 
-    const updateBar = () => {
-      rafId = 0;
+    const applyBar = (value: number) => {
       const el = barRef.current;
-      if (!el) return;
-      const scrollTop = window.scrollY;
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      const progress = docHeight > 0 ? Math.min(1, Math.max(0, scrollTop / docHeight)) : 0;
-      el.style.transform = `scaleX(${progress})`;
-    };
-
-    const onScroll = () => {
-      if (!rafId) {
-        rafId = window.requestAnimationFrame(updateBar);
+      if (el) {
+        el.style.transform = `scaleX(${value.toFixed(5)})`;
       }
     };
 
-    updateBar();
+    const measureDoc = () => {
+      docHeight = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      targetProgress = docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
+      if (!initialized || prefersReduced) {
+        initialized = true;
+        currentProgress = targetProgress;
+        applyBar(currentProgress);
+      } else if (!rafId) {
+        lastTime = performance.now();
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+      const alpha = 1 - Math.exp(-18 * dt);
+      currentProgress += (targetProgress - currentProgress) * alpha;
+
+      if (Math.abs(targetProgress - currentProgress) < 0.0004) {
+        currentProgress = targetProgress;
+        applyBar(currentProgress);
+        rafId = 0;
+        return;
+      }
+
+      applyBar(currentProgress);
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const onScroll = () => {
+      targetProgress = docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
+      if (prefersReduced) {
+        currentProgress = targetProgress;
+        applyBar(currentProgress);
+        return;
+      }
+      if (!rafId) {
+        lastTime = performance.now();
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const ro = new ResizeObserver(measureDoc);
+    ro.observe(document.documentElement);
+
+    measureDoc();
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
+    window.addEventListener('resize', measureDoc, { passive: true });
     return () => {
+      ro.disconnect();
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('resize', measureDoc);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, []);
@@ -45,7 +89,7 @@ export function ScrollProgress() {
       <div
         ref={barRef}
         style={{ transform: 'scaleX(0)' }}
-        className="h-full w-full origin-left bg-gradient-to-r from-[#E8A861]/70 via-[#E8A861] to-[#F4C384]"
+        className="h-full w-full origin-left bg-gradient-to-r from-[#E8A861]/70 via-[#E8A861] to-[#F4C384] will-change-transform"
       />
     </div>
   );

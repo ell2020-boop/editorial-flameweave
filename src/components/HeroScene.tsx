@@ -289,8 +289,13 @@ export function HeroScene() {
     const ringC = createOrbitRing(2.22, 0.18, Math.PI * 0.48, 0.88);
     rootGroup.add(ringA, ringB, ringC);
 
+    let winW = Math.max(1, window.innerWidth);
+    let winH = Math.max(1, window.innerHeight);
+
     // Sizing helper: place sculpture boldly right of center on desktop
     const updateSize = () => {
+      winW = Math.max(1, window.innerWidth);
+      winH = Math.max(1, window.innerHeight);
       const rect = container.getBoundingClientRect();
       const w = Math.max(1, Math.floor(rect.width));
       const h = Math.max(1, Math.floor(rect.height));
@@ -311,6 +316,9 @@ export function HeroScene() {
     };
 
     updateSize();
+    if (!isSoftwareGl) {
+      renderer.compile(scene, camera);
+    }
 
     let targetMouseX = 0;
     let targetMouseY = 0;
@@ -324,13 +332,12 @@ export function HeroScene() {
 
     const onPointerMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
-      targetMouseX = (e.clientX / window.innerWidth - 0.5) * 2;
-      targetMouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+      targetMouseX = (e.clientX / winW - 0.5) * 2;
+      targetMouseY = (e.clientY / winH - 0.5) * 2;
     };
 
     const onScroll = () => {
-      const heroH = Math.max(1, window.innerHeight);
-      targetScroll = Math.min(1, Math.max(0, window.scrollY / heroH));
+      targetScroll = Math.min(1, Math.max(0, window.scrollY / winH));
     };
 
     const scheduler = createFrameScheduler(renderer, isSoftwareGl);
@@ -373,7 +380,7 @@ export function HeroScene() {
       const introPushZ = (1 - introEase) * 2.2;
 
       const nextFov = 42 + smoothScroll * 10 + (1 - introEase) * 6;
-      if (Math.abs(camera.fov - nextFov) > 0.05) {
+      if (Math.abs(camera.fov - nextFov) > 0.005) {
         camera.fov = nextFov;
         camera.updateProjectionMatrix();
       }

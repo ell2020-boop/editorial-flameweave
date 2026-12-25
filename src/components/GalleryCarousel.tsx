@@ -80,29 +80,85 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
     return () => io.disconnect();
   }, []);
 
-  // Spatial depth parallax on the golden exhibition archway (compositor-only transform)
+  // Spatial depth parallax on the golden exhibition archway (cached geometry + damped compositor transform)
   useEffect(() => {
     if (prefersReduced || !isInView) return;
     let rafId = 0;
-    const syncDepth = () => {
-      rafId = 0;
-      const el = sectionRef.current;
+    let sectionTop = 0;
+    let sectionHeight = 1;
+    let viewportH = Math.max(1, window.innerHeight);
+    let targetProgress = 0;
+    let smoothProgress = 0;
+    let initialized = false;
+    let lastTime = performance.now();
+
+    const applyDepth = (progress: number) => {
       const bg = hallBackdropRef.current;
-      if (!el || !bg) return;
-      const rect = el.getBoundingClientRect();
-      const total = Math.max(1, window.innerHeight + rect.height);
-      const progress = Math.min(1, Math.max(0, (window.innerHeight - rect.top) / total));
+      if (!bg) return;
       const scale = 1.0 + progress * 0.12;
       const shiftY = (0.5 - progress) * 44;
-      bg.style.transform = `translate3d(0, ${shiftY.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+      bg.style.transform = `translate3d(0, ${shiftY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
     };
+
+    const readProgress = () => {
+      const total = Math.max(1, viewportH + sectionHeight);
+      const rectTop = sectionTop - window.scrollY;
+      targetProgress = Math.min(1, Math.max(0, (viewportH - rectTop) / total));
+    };
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+      const alpha = 1 - Math.exp(-14 * dt);
+      smoothProgress += (targetProgress - smoothProgress) * alpha;
+
+      if (Math.abs(targetProgress - smoothProgress) < 0.0004) {
+        smoothProgress = targetProgress;
+        applyDepth(smoothProgress);
+        rafId = 0;
+        return;
+      }
+
+      applyDepth(smoothProgress);
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const measure = () => {
+      const el = sectionRef.current;
+      if (!el) return;
+      viewportH = Math.max(1, window.innerHeight);
+      const rect = el.getBoundingClientRect();
+      sectionTop = rect.top + window.scrollY;
+      sectionHeight = rect.height;
+      readProgress();
+      if (!initialized) {
+        initialized = true;
+        smoothProgress = targetProgress;
+        applyDepth(smoothProgress);
+      } else if (!rafId) {
+        lastTime = performance.now();
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
     const onScroll = () => {
-      if (!rafId) rafId = window.requestAnimationFrame(syncDepth);
+      readProgress();
+      if (!rafId) {
+        lastTime = performance.now();
+        rafId = window.requestAnimationFrame(tick);
+      }
     };
-    syncDepth();
+
+    const ro = new ResizeObserver(measure);
+    if (sectionRef.current) ro.observe(sectionRef.current);
+
+    measure();
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', measure, { passive: true });
     return () => {
+      ro.disconnect();
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', measure);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [isInView, prefersReduced]);
@@ -177,12 +233,13 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
       <div
         ref={hallBackdropRef}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 transition-transform duration-75 ease-out"
+        className="pointer-events-none absolute inset-0 will-change-transform"
       >
         {!bgError && (
           <img
             src={CINEMA_ASSETS.galleryHall}
             alt=""
+            decoding="async"
             referrerPolicy="no-referrer"
             onError={() => setBgError(true)}
             className="h-full w-full object-cover object-center opacity-48"
@@ -250,20 +307,20 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
           tabIndex={0}
           onKeyDown={handleStageKeyDown}
           onPointerDown={(e) => {
-            setIsDragging(true);
+            setIsDragging((prev) => (prev ? prev : true));
             handlePointerDown(e);
           }}
           onPointerUp={(e) => {
-            setIsDragging(false);
+            setIsDragging((prev) => (prev ? false : prev));
             handlePointerUp(e);
           }}
           onPointerLeave={() => {
             dragStartX.current = null;
-            setIsDragging(false);
+            setIsDragging((prev) => (prev ? false : prev));
           }}
           onPointerCancel={() => {
             dragStartX.current = null;
-            setIsDragging(false);
+            setIsDragging((prev) => (prev ? false : prev));
           }}
           className="relative mt-14 flex h-[320px] select-none items-center justify-center focus:outline-none sm:h-[400px] md:mt-20 md:h-[460px] lg:h-[510px]"
           style={{ perspective: '1450px' }}
@@ -301,7 +358,7 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
                   pointerEvents: isHidden ? 'none' : 'auto',
                   backfaceVisibility: 'hidden',
                 }}
-                className="group absolute w-[84%] max-w-[700px] transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] sm:w-[70%] md:w-[60%]"
+                className="group absolute w-[84%] max-w-[700px] transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[transform,opacity] sm:w-[70%] md:w-[60%]"
               >
                 <button
                   type="button"

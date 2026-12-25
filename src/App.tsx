@@ -249,6 +249,7 @@ export default function App() {
                 <img
                   src={CINEMA_ASSETS.founderPortrait}
                   alt="Portrait of Fortune Allwell, Founder of Flameweave Digital"
+                  decoding="async"
                   className="h-full w-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                 />
                 {/* Subtle cinema vignette and warm rim glow blending portrait into pure obsidian */}
@@ -381,14 +382,19 @@ export default function App() {
                         )}
                       </span>
                     </button>
-                    {isOpen && (
-                      <div
-                        id={`faq-panel-${item.number}`}
-                        className="pb-7 pl-9 pr-6 text-[15px] leading-[1.74] text-[#A5A096] md:pl-11"
-                      >
-                        {item.answer}
+                    <div
+                      id={`faq-panel-${item.number}`}
+                      aria-hidden={!isOpen}
+                      className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                        isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                      }`}
+                    >
+                      <div className="overflow-hidden">
+                        <div className="pb-7 pl-9 pr-6 text-[15px] leading-[1.74] text-[#A5A096] md:pl-11">
+                          {item.answer}
+                        </div>
                       </div>
-                    )}
+                    </div>
                   </div>
                 );
               })}

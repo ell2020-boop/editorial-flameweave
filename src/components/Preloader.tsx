@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 type IntroPhase = 'loading' | 'split' | 'done';
 
@@ -23,7 +23,8 @@ const INTRO_SPARKS: { left: string; top: string; size: number; delay: string; du
  * Skips immediately under prefers-reduced-motion.
  */
 export function Preloader() {
-  const [percent, setPercent] = useState(0);
+  const percentRef = useRef<HTMLSpanElement | null>(null);
+  const seamBarRef = useRef<HTMLDivElement | null>(null);
   const [ignited, setIgnited] = useState(false);
   const [phase, setPhase] = useState<IntroPhase>(() => {
     if (typeof window === 'undefined') return 'done';
@@ -39,6 +40,7 @@ export function Preloader() {
     let rafId = 0;
     let holdTimer = 0;
     let doneTimer = 0;
+    let lastShown = -1;
 
     const tick = (now: number) => {
       if (startTime === null) {
@@ -46,7 +48,16 @@ export function Preloader() {
       }
       const t = Math.max(0, Math.min(1, (now - startTime) / duration));
       const eased = 1 - Math.pow(1 - t, 3);
-      setPercent(Math.round(eased * 100));
+      const nextPercent = Math.round(eased * 100);
+
+      if (seamBarRef.current) {
+        seamBarRef.current.style.transform = `scaleX(${Math.max(0.04, eased).toFixed(4)})`;
+      }
+      if (percentRef.current && nextPercent !== lastShown) {
+        lastShown = nextPercent;
+        percentRef.current.textContent = String(nextPercent).padStart(2, '0');
+      }
+
       if (t < 1) {
         rafId = window.requestAnimationFrame(tick);
       } else {
@@ -77,7 +88,7 @@ export function Preloader() {
     >
       {/* Top obsidian shutter door */}
       <div
-        className={`absolute inset-x-0 top-0 h-1/2 overflow-hidden bg-[#000000] transition-transform duration-[760ms] ease-[cubic-bezier(0.76,0,0.24,1)] ${
+        className={`absolute inset-x-0 top-0 h-1/2 overflow-hidden bg-[#000000] transition-transform duration-[760ms] ease-[cubic-bezier(0.76,0,0.24,1)] will-change-transform ${
           isSplitting ? '-translate-y-full' : 'translate-y-0'
         }`}
       >
@@ -146,7 +157,7 @@ export function Preloader() {
 
       {/* Bottom obsidian shutter door */}
       <div
-        className={`absolute inset-x-0 bottom-0 h-1/2 overflow-hidden bg-[#000000] transition-transform duration-[760ms] ease-[cubic-bezier(0.76,0,0.24,1)] ${
+        className={`absolute inset-x-0 bottom-0 h-1/2 overflow-hidden bg-[#000000] transition-transform duration-[760ms] ease-[cubic-bezier(0.76,0,0.24,1)] will-change-transform ${
           isSplitting ? 'translate-y-full' : 'translate-y-0'
         }`}
       >
@@ -195,11 +206,12 @@ export function Preloader() {
 
           <div className="flex items-baseline gap-1.5">
             <span
+              ref={percentRef}
               className={`font-serif text-[clamp(3.2rem,7.2vw,5.8rem)] font-light leading-[0.82] tabular-nums tracking-[-0.03em] text-[#E8A861] transition-all duration-500 ${
                 isSplitting ? 'opacity-0 scale-110' : 'opacity-100 scale-100'
               }`}
             >
-              {String(percent).padStart(2, '0')}
+              00
             </span>
             <span
               className={`font-mono text-[12px] text-[#E8A861]/70 transition-opacity duration-500 ${
@@ -242,10 +254,11 @@ export function Preloader() {
         }`}
       >
         <div
+          ref={seamBarRef}
           style={{
-            transform: `scaleX(${Math.max(0.04, percent / 100)})`,
+            transform: 'scaleX(0.04)',
           }}
-          className="mx-auto h-px w-full origin-center bg-gradient-to-r from-transparent via-[#FFE8C4] to-transparent shadow-[0_0_26px_rgba(232,168,97,0.95)] transition-transform duration-75"
+          className="mx-auto h-px w-full origin-center bg-gradient-to-r from-transparent via-[#FFE8C4] to-transparent shadow-[0_0_26px_rgba(232,168,97,0.95)] will-change-transform"
         />
       </div>
     </div>

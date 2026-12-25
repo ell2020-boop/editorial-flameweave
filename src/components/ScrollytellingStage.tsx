@@ -19,31 +19,32 @@ export function ScrollytellingStage() {
   useEffect(() => {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let rafId = 0;
+    let wrapperTop = 0;
+    let wrapperHeight = 1;
+    let viewportH = Math.max(1, window.innerHeight);
+    let targetProgress = 0;
+    let smoothProgress = 0;
+    let initialized = false;
+    let lastTime = performance.now();
 
-    const updateStage = () => {
-      rafId = 0;
-      const wrapper = wrapperRef.current;
-      if (!wrapper) return;
-
-      const rect = wrapper.getBoundingClientRect();
-      const totalScrollable = Math.max(1, wrapper.offsetHeight - window.innerHeight);
-      const rawProgress = -rect.top / totalScrollable;
-      const progress = Math.min(1, Math.max(0, rawProgress));
-      morphProgressRef.current = progress;
-
+    const applyVisuals = (progress: number) => {
       if (mediaRef.current && !prefersReduced) {
         // Gentle spatial push so the hands open outward as the camera dives into the portal
         const scale = 1.0 + progress * 0.26;
         const shiftY = (0.5 - progress) * 34;
-        mediaRef.current.style.transform = `translate3d(0, ${shiftY.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
-        mediaRef.current.style.opacity = `${(1 - progress * 0.22).toFixed(3)}`;
+        mediaRef.current.style.transform = `translate3d(0, ${shiftY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+        mediaRef.current.style.opacity = `${(1 - progress * 0.22).toFixed(4)}`;
       }
 
       if (progressLineRef.current) {
         progressLineRef.current.style.transform = `scaleX(${Math.max(0.06, progress).toFixed(4)})`;
       }
+    };
 
-      if (rect.top <= window.innerHeight * 0.5 && rect.bottom >= window.innerHeight * 0.35) {
+    const syncChapterFromScroll = (scrollY: number, progress: number) => {
+      const rectTop = wrapperTop - scrollY;
+      const rectBottom = rectTop + wrapperHeight;
+      if (rectTop <= viewportH * 0.5 && rectBottom >= viewportH * 0.35) {
         const nextChapter = getScrollChapter(progress, CINEMA_CHAPTERS.length);
         setActiveChapter((prev) => {
           if (prev !== nextChapter) {
@@ -55,18 +56,74 @@ export function ScrollytellingStage() {
       }
     };
 
-    const onScroll = () => {
-      if (!rafId) {
-        rafId = window.requestAnimationFrame(updateStage);
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+      const alpha = 1 - Math.exp(-14 * dt);
+      smoothProgress += (targetProgress - smoothProgress) * alpha;
+
+      if (Math.abs(targetProgress - smoothProgress) < 0.0004) {
+        smoothProgress = targetProgress;
+        applyVisuals(smoothProgress);
+        rafId = 0;
+        return;
+      }
+
+      applyVisuals(smoothProgress);
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const readProgress = () => {
+      const scrollY = window.scrollY;
+      const totalScrollable = Math.max(1, wrapperHeight - viewportH);
+      const rawProgress = (scrollY - wrapperTop) / totalScrollable;
+      targetProgress = Math.min(1, Math.max(0, rawProgress));
+      morphProgressRef.current = targetProgress;
+      syncChapterFromScroll(scrollY, targetProgress);
+    };
+
+    const measure = () => {
+      const wrapper = wrapperRef.current;
+      if (!wrapper) return;
+      viewportH = Math.max(1, window.innerHeight);
+      const rect = wrapper.getBoundingClientRect();
+      wrapperTop = rect.top + window.scrollY;
+      wrapperHeight = wrapper.offsetHeight;
+      readProgress();
+      if (!initialized || prefersReduced) {
+        initialized = true;
+        smoothProgress = targetProgress;
+        applyVisuals(smoothProgress);
+      } else if (!rafId) {
+        lastTime = performance.now();
+        rafId = window.requestAnimationFrame(tick);
       }
     };
 
-    updateStage();
+    const onScroll = () => {
+      readProgress();
+      if (prefersReduced) {
+        smoothProgress = targetProgress;
+        applyVisuals(smoothProgress);
+        return;
+      }
+      if (!rafId) {
+        lastTime = performance.now();
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const ro = new ResizeObserver(measure);
+    if (wrapperRef.current) ro.observe(wrapperRef.current);
+    ro.observe(document.documentElement);
+
+    measure();
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
+    window.addEventListener('resize', measure, { passive: true });
     return () => {
+      ro.disconnect();
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('resize', measure);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, []);
@@ -100,12 +157,13 @@ export function ScrollytellingStage() {
         >
           <div
             ref={mediaRef}
-            className="relative h-full w-full max-w-[1680px] transition-transform duration-75 ease-out"
+            className="relative h-full w-full max-w-[1680px] will-change-[transform,opacity]"
           >
             {!imgError && (
               <img
                 src={CINEMA_ASSETS.handsOrb}
                 alt=""
+                decoding="async"
                 referrerPolicy="no-referrer"
                 onError={() => setImgError(true)}
                 className="h-full w-full object-cover object-center opacity-58 mix-blend-lighten md:object-[center_48%]"
@@ -179,7 +237,7 @@ export function ScrollytellingStage() {
             <div
               ref={progressLineRef}
               style={{ transform: 'scaleX(0.33)' }}
-              className="h-full w-full origin-left bg-[#E8A861]"
+              className="h-full w-full origin-left bg-[#E8A861] will-change-transform"
             />
           </div>
           <div className="mt-4 grid grid-cols-3 gap-4 md:gap-8">

@@ -23,9 +23,18 @@ export function CustomCursor() {
     let rx = -100;
     let ry = -100;
     let visible = false;
+    let lastVisible = false;
     let rafId = 0;
-
+    let lastTime = performance.now();
     let lastLabel = '';
+
+    const setVisibility = (next: boolean) => {
+      if (next === lastVisible) return;
+      lastVisible = next;
+      const op = next ? '1' : '0';
+      if (dotRef.current) dotRef.current.style.opacity = op;
+      if (ringRef.current) ringRef.current.style.opacity = op;
+    };
 
     const updateLabel = (target: EventTarget | null) => {
       let next = '';
@@ -43,44 +52,80 @@ export function CustomCursor() {
       }
     };
 
+    const wakeLoop = () => {
+      if (rafId || document.hidden) return;
+      lastTime = performance.now();
+      rafId = window.requestAnimationFrame(loop);
+    };
+
+    const loop = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+      const alpha = 1 - Math.exp(-10.5 * dt);
+
+      rx += (mx - rx) * alpha;
+      ry += (my - ry) * alpha;
+
+      const settled = Math.abs(mx - rx) < 0.08 && Math.abs(my - ry) < 0.08;
+      if (settled) {
+        rx = mx;
+        ry = my;
+      }
+
+      if (dotRef.current) {
+        dotRef.current.style.transform = `translate3d(${mx}px, ${my}px, 0) translate(-50%, -50%)`;
+      }
+      if (ringRef.current) {
+        ringRef.current.style.transform = `translate3d(${rx.toFixed(2)}px, ${ry.toFixed(2)}px, 0) translate(-50%, -50%)`;
+      }
+
+      setVisibility(visible);
+
+      if (settled || document.hidden) {
+        rafId = 0;
+        return;
+      }
+      rafId = window.requestAnimationFrame(loop);
+    };
+
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
+      const firstEntry = !visible && rx === -100 && ry === -100;
       mx = e.clientX;
       my = e.clientY;
+      if (firstEntry) {
+        rx = mx;
+        ry = my;
+      }
       visible = true;
       updateLabel(e.target);
+      wakeLoop();
     };
 
     const onLeave = () => {
       visible = false;
+      setVisibility(false);
       if (lastLabel !== '') {
         lastLabel = '';
         setLabel('');
       }
     };
 
-    const loop = () => {
-      rx += (mx - rx) * 0.16;
-      ry += (my - ry) * 0.16;
-
-      if (dotRef.current) {
-        dotRef.current.style.transform = `translate3d(${mx}px, ${my}px, 0) translate(-50%, -50%)`;
-        dotRef.current.style.opacity = visible ? '1' : '0';
+    const onVisibility = () => {
+      if (document.hidden && rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
       }
-      if (ringRef.current) {
-        ringRef.current.style.transform = `translate3d(${rx}px, ${ry}px, 0) translate(-50%, -50%)`;
-        ringRef.current.style.opacity = visible ? '1' : '0';
-      }
-      rafId = window.requestAnimationFrame(loop);
     };
 
     window.addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('mouseleave', onLeave);
-    rafId = window.requestAnimationFrame(loop);
+    document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
       window.removeEventListener('pointermove', onMove);
       document.removeEventListener('mouseleave', onLeave);
+      document.removeEventListener('visibilitychange', onVisibility);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, []);
@@ -95,14 +140,14 @@ export function CustomCursor() {
       <div
         ref={dotRef}
         style={{ opacity: 0 }}
-        className={`fixed left-0 top-0 h-1.5 w-1.5 rounded-full bg-[#E8A861] transition-opacity duration-200 ${
+        className={`fixed left-0 top-0 h-1.5 w-1.5 rounded-full bg-[#E8A861] transition-opacity duration-200 will-change-transform ${
           hasTextLabel ? 'scale-0' : 'scale-100'
         }`}
       />
       <div
         ref={ringRef}
         style={{ opacity: 0 }}
-        className={`fixed left-0 top-0 flex items-center justify-center rounded-full border transition-[width,height,background-color,border-color,opacity] duration-200 ease-out ${
+        className={`fixed left-0 top-0 flex items-center justify-center rounded-full border transition-[width,height,background-color,border-color,opacity] duration-200 ease-out will-change-transform ${
           hasTextLabel
             ? 'h-16 w-16 border-[#E8A861] bg-[#E8A861]/18'
             : isInteractive
