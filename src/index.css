@@ -166,6 +166,115 @@
   animation: intro-spark-drift var(--dur, 1800ms) ease-out var(--delay, 0ms) infinite;
 }
 
+/* Luxury editorial typography animations (About section downwards) */
+.lux-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+  padding-right: 0.08em;
+  margin-right: -0.08em;
+}
+
+.lux-word-display {
+  display: inline-block;
+  opacity: 0;
+  transform: translate3d(0, 112%, 0) rotate(1.6deg);
+  transform-origin: left bottom;
+  transition:
+    transform 840ms cubic-bezier(0.16, 1, 0.3, 1) var(--lux-delay, 0ms),
+    opacity 620ms cubic-bezier(0.16, 1, 0.3, 1) var(--lux-delay, 0ms);
+}
+
+.lux-group.is-visible .lux-word-display {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) rotate(0deg);
+}
+
+.lux-word-body {
+  display: inline-block;
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+  transition:
+    transform 620ms cubic-bezier(0.16, 1, 0.3, 1) var(--lux-delay, 0ms),
+    opacity 540ms cubic-bezier(0.16, 1, 0.3, 1) var(--lux-delay, 0ms);
+}
+
+.lux-group.is-visible .lux-word-body {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.lux-eyebrow {
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  letter-spacing: 0.42em;
+  transition:
+    opacity 720ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 720ms cubic-bezier(0.16, 1, 0.3, 1),
+    letter-spacing 960ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lux-eyebrow.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  letter-spacing: 0.26em;
+}
+
+.lux-rule-draw {
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 920ms cubic-bezier(0.16, 1, 0.3, 1) 180ms;
+}
+
+.reveal-fade.is-visible .lux-rule-draw,
+.lux-rule-draw.is-visible {
+  transform: scaleX(1);
+}
+
+.lux-item-rise {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+  transition:
+    opacity 680ms cubic-bezier(0.16, 1, 0.3, 1) var(--lux-delay, 0ms),
+    transform 680ms cubic-bezier(0.16, 1, 0.3, 1) var(--lux-delay, 0ms);
+}
+
+.reveal-fade.is-visible .lux-item-rise,
+.lux-item-rise.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@keyframes lux-shimmer {
+  0% {
+    background-position: 165% 50%;
+  }
+  100% {
+    background-position: -65% 50%;
+  }
+}
+
+.lux-gold-sweep {
+  background-image: linear-gradient(
+    112deg,
+    #e8a861 0%,
+    #e8a861 36%,
+    #fff1d4 50%,
+    #e8a861 64%,
+    #e8a861 100%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.lux-group.is-visible .lux-gold-sweep {
+  animation: lux-shimmer 1650ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--lux-delay, 0ms) + 260ms) 1 both;
+}
+
 .text-balance {
   text-wrap: balance;
 }
@@ -177,12 +286,21 @@
   .marquee-track,
   .carousel-progress-bar,
   .intro-gold-sheen,
-  .intro-spark {
+  .intro-spark,
+  .lux-group.is-visible .lux-gold-sweep {
     animation: none;
   }
-  .reveal-fade {
+  .reveal-fade,
+  .lux-word-display,
+  .lux-word-body,
+  .lux-eyebrow,
+  .lux-rule-draw,
+  .lux-item-rise {
     opacity: 1;
     transform: none;
     transition: none;
+  }
+  .lux-eyebrow {
+    letter-spacing: 0.26em;
   }
 }

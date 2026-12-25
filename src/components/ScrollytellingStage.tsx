@@ -164,6 +164,7 @@ export function ScrollytellingStage() {
                 src={CINEMA_ASSETS.handsOrb}
                 alt=""
                 decoding="async"
+                fetchPriority="low"
                 referrerPolicy="no-referrer"
                 onError={() => setImgError(true)}
                 className="h-full w-full object-cover object-center opacity-58 mix-blend-lighten md:object-[center_48%]"

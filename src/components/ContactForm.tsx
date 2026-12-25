@@ -12,6 +12,7 @@ import {
   type InquiryValidationErrors,
   type ProjectServiceType,
 } from '../utils/portfolio';
+import { LuxuryText } from './LuxuryText';
 
 interface ContactFormProps {
   preselectedService: ProjectServiceType | null;
@@ -216,11 +217,20 @@ export function ContactForm({ preselectedService, referenceNote }: ContactFormPr
     >
       <div className="border-b border-[#1F1F23] pb-6">
         <h3 className="font-serif text-[28px] leading-[1.15] text-[#F2EFE9] md:text-[32px]">
-          Request your free live preview
+          <LuxuryText
+            text="Request your free live preview"
+            variant="display"
+            baseDelay={180}
+            staggerMs={62}
+          />
         </h3>
         <p className="mt-2 text-[14px] leading-relaxed text-[#A19E97]">
-          Share your business details below. No upfront payment required to discuss scope or view
-          a preview direction.
+          <LuxuryText
+            text="Share your business details below. No upfront payment required to discuss scope or view a preview direction."
+            variant="body"
+            baseDelay={360}
+            maxTotalStaggerMs={480}
+          />
         </p>
       </div>
 

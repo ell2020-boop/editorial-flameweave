@@ -34,13 +34,20 @@ export function Preloader() {
   useEffect(() => {
     if (phase === 'done') return;
 
-    const igniteTimer = window.setTimeout(() => setIgnited(true), 40);
     const duration = 2320;
     let startTime: number | null = null;
     let rafId = 0;
+    let igniteRafA = 0;
+    let igniteRafB = 0;
     let holdTimer = 0;
     let doneTimer = 0;
     let lastShown = -1;
+
+    igniteRafA = window.requestAnimationFrame(() => {
+      igniteRafB = window.requestAnimationFrame(() => {
+        setIgnited(true);
+      });
+    });
 
     const tick = (now: number) => {
       if (startTime === null) {
@@ -70,7 +77,8 @@ export function Preloader() {
 
     rafId = window.requestAnimationFrame(tick);
     return () => {
-      window.clearTimeout(igniteTimer);
+      if (igniteRafA) window.cancelAnimationFrame(igniteRafA);
+      if (igniteRafB) window.cancelAnimationFrame(igniteRafB);
       window.clearTimeout(holdTimer);
       window.clearTimeout(doneTimer);
       if (rafId) window.cancelAnimationFrame(rafId);
@@ -190,7 +198,7 @@ export function Preloader() {
               ignited && !isSplitting ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
             }`}
           >
-            Editorial luxury websites for growing businesses, ambitious brands, and wellness clinics
+            Editorial luxury websites for growing businesses, ambitious brands, and builders
           </p>
         </div>
 

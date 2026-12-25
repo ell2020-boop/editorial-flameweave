@@ -295,18 +295,37 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
     if (!container) return;
 
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const isSoftwareGl = detectSoftwareWebGL();
+    let disposed = false;
+    let started = false;
+    let cleanupScene: (() => void) | null = null;
+    let idleId = 0;
+    let timerId = 0;
 
-    let renderer: THREE.WebGLRenderer;
-    try {
-      renderer = new THREE.WebGLRenderer({
-        antialias: !isSoftwareGl,
-        alpha: true,
-        powerPreference: 'high-performance',
-      });
-    } catch {
-      return;
-    }
+    const startScene = () => {
+      if (started || disposed) return;
+      started = true;
+      bootIo.disconnect();
+      if (idleId && 'cancelIdleCallback' in window) {
+        (window as unknown as { cancelIdleCallback: (id: number) => void }).cancelIdleCallback(idleId);
+        idleId = 0;
+      }
+      if (timerId) {
+        window.clearTimeout(timerId);
+        timerId = 0;
+      }
+
+      const isSoftwareGl = detectSoftwareWebGL();
+
+      let renderer: THREE.WebGLRenderer;
+      try {
+        renderer = new THREE.WebGLRenderer({
+          antialias: !isSoftwareGl,
+          alpha: true,
+          powerPreference: 'high-performance',
+        });
+      } catch {
+        return;
+      }
 
     const dpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -437,19 +456,51 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
     window.addEventListener('resize', updateSize, { passive: true });
     renderer.render(scene, camera);
 
+      cleanupScene = () => {
+        scheduler.stop();
+        io.disconnect();
+        document.removeEventListener('visibilitychange', onVisibility);
+        container.removeEventListener('pointerdown', onDown);
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('resize', updateSize);
+        disposeObjectTree(scene);
+        renderer.dispose();
+        if (renderer.domElement.parentNode === container) {
+          container.removeChild(renderer.domElement);
+        }
+      };
+    };
+
+    const bootIo = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          startScene();
+        }
+      },
+      { rootMargin: '600px 0px' },
+    );
+    bootIo.observe(container);
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    if (typeof win.requestIdleCallback === 'function') {
+      idleId = win.requestIdleCallback(startScene, { timeout: 1400 });
+    } else {
+      timerId = window.setTimeout(startScene, 1150);
+    }
+
     return () => {
-      scheduler.stop();
-      io.disconnect();
-      document.removeEventListener('visibilitychange', onVisibility);
-      container.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('resize', updateSize);
-      disposeObjectTree(scene);
-      renderer.dispose();
-      if (renderer.domElement.parentNode === container) {
-        container.removeChild(renderer.domElement);
+      disposed = true;
+      bootIo.disconnect();
+      if (idleId && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleId);
       }
+      if (timerId) window.clearTimeout(timerId);
+      cleanupScene?.();
     };
   }, []);
 

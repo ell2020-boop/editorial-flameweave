@@ -15,6 +15,7 @@ import { GalleryCarousel } from './components/GalleryCarousel';
 import { CapabilitiesStage } from './components/CapabilitiesStage';
 import { CaseStudyModal } from './components/CaseStudyModal';
 import { ContactForm } from './components/ContactForm';
+import { LuxuryText } from './components/LuxuryText';
 import {
   BRAND,
   CINEMA_ASSETS,
@@ -42,8 +43,15 @@ export default function App() {
 
   // Scrolled state for matte obsidian header transition
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    onScroll();
+    let prevScrolled = window.scrollY > 40;
+    setScrolled(prevScrolled);
+    const onScroll = () => {
+      const next = window.scrollY > 40;
+      if (next !== prevScrolled) {
+        prevScrolled = next;
+        setScrolled(next);
+      }
+    };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
@@ -149,7 +157,7 @@ export default function App() {
                 style={{ animationDelay: '260ms' }}
               >
                 Editorial luxury websites for growing businesses, ambitious brands, architects,
-                advisory firms, and wellness clinics. Every site is built to earn instant trust
+                advisory firms, and builders. Every site is built to earn instant trust
                 with direct quote forms, booking links, and one-tap contact.
               </p>
 
@@ -249,6 +257,7 @@ export default function App() {
                 <img
                   src={CINEMA_ASSETS.founderPortrait}
                   alt="Portrait of Fortune Allwell, Founder of Flameweave Digital"
+                  loading="lazy"
                   decoding="async"
                   className="h-full w-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                 />
@@ -267,17 +276,32 @@ export default function App() {
                 />
 
                 <div className="absolute inset-x-0 top-0 flex items-center justify-between px-6 pt-6 text-[11px] font-mono uppercase tracking-[0.2em] text-[#E6E2D9] md:px-8 md:pt-8">
-                  <span>Founder</span>
-                  <span>Est. 2024</span>
+                  <span
+                    style={{ '--lux-delay': '180ms' } as React.CSSProperties}
+                    className="lux-item-rise"
+                  >
+                    Founder
+                  </span>
+                  <span
+                    style={{ '--lux-delay': '260ms' } as React.CSSProperties}
+                    className="lux-item-rise"
+                  >
+                    Est. 2024
+                  </span>
                 </div>
 
                 <div className="absolute inset-x-0 bottom-0 p-6 md:p-8">
-                  <div className="mb-4 h-px w-12 bg-[#E8A861]/85" />
+                  <div className="lux-rule-draw mb-4 h-px w-12 bg-[#E8A861]/85" />
                   <p className="font-serif text-[clamp(1.7rem,2.6vw,2.2rem)] font-light leading-[1.05] text-[#F4F1EA]">
-                    {BRAND.founder}
+                    <LuxuryText text={BRAND.founder} variant="display" baseDelay={200} staggerMs={85} />
                   </p>
                   <p className="mt-1.5 text-[13px] text-[#C8C3B9]">
-                    {BRAND.name} · {BRAND.region}
+                    <LuxuryText
+                      text={`${BRAND.name} · ${BRAND.region}`}
+                      variant="body"
+                      baseDelay={340}
+                      staggerMs={38}
+                    />
                   </p>
                 </div>
               </div>
@@ -285,24 +309,42 @@ export default function App() {
 
             {/* Founder narrative */}
             <div className="lg:col-span-7 lg:pl-6">
-              <p className="text-[11px] font-medium uppercase tracking-[0.26em] text-[#E8A861]">
-                The Studio
-              </p>
+              <LuxuryText
+                as="p"
+                text="The Studio"
+                variant="eyebrow"
+                baseDelay={60}
+                className="text-[11px] font-medium uppercase text-[#E8A861]"
+              />
               <h2
                 id="about-heading"
                 className="mt-4 text-balance font-serif text-[clamp(2.4rem,4.6vw,4rem)] font-light leading-[1.03] tracking-[-0.025em] text-[#F4F1EA]"
               >
-                One designer. Direct focus. <span className="italic text-[#E8A861]">Zero bloat.</span>
+                <LuxuryText
+                  variant="display"
+                  baseDelay={120}
+                  staggerMs={70}
+                  segments={[
+                    { text: 'One designer. Direct focus.' },
+                    { text: 'Zero bloat.', className: 'italic', sheen: true },
+                  ]}
+                />
               </h2>
               <p className="mt-6 max-w-[600px] text-[16px] leading-[1.78] text-[#C8C3B9]">
-                I founded Flameweave Digital to give growing businesses and brands the visual
-                presence usually reserved for five-figure agencies, without the layers of account
-                managers, slow timelines, or complicated software you do not need.
+                <LuxuryText
+                  text="I founded Flameweave Digital to give growing businesses and brands the visual presence usually reserved for five-figure agencies, without the layers of account managers, slow timelines, or complicated software you do not need."
+                  variant="body"
+                  baseDelay={280}
+                  maxTotalStaggerMs={640}
+                />
               </p>
               <p className="mt-4 max-w-[600px] text-[16px] leading-[1.78] text-[#9A968E]">
-                Every site is designed and built directly by me, tuned for mobile speed, and wired
-                to turn visits into genuine inquiries through clean forms, booking links, and
-                direct contact.
+                <LuxuryText
+                  text="Every site is designed and built directly by me, tuned for mobile speed, and wired to turn visits into genuine inquiries through clean forms, booking links, and direct contact."
+                  variant="body"
+                  baseDelay={440}
+                  maxTotalStaggerMs={620}
+                />
               </p>
 
               <div className="mt-9 flex flex-wrap items-center gap-5 border-t border-[#1F1F23] pt-8">
@@ -310,7 +352,8 @@ export default function App() {
                   href={BRAND.whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-[#F4F1EA] px-6 py-3 text-[13px] font-semibold text-[#000000] transition-colors hover:bg-[#E8A861]"
+                  style={{ '--lux-delay': '600ms' } as React.CSSProperties}
+                  className="lux-item-rise inline-flex min-h-[46px] items-center gap-2 rounded-full bg-[#F4F1EA] px-6 py-3 text-[13px] font-semibold text-[#000000] transition-colors hover:bg-[#E8A861]"
                 >
                   <span>Chat on WhatsApp</span>
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -318,7 +361,8 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => navigateToSection('contact')}
-                  className="inline-flex min-h-[46px] items-center gap-1.5 px-2 text-[13px] font-medium text-[#C8C3B9] transition-colors hover:text-[#E8A861] cursor-pointer"
+                  style={{ '--lux-delay': '690ms' } as React.CSSProperties}
+                  className="lux-item-rise inline-flex min-h-[46px] items-center gap-1.5 px-2 text-[13px] font-medium text-[#C8C3B9] transition-colors hover:text-[#E8A861] cursor-pointer"
                 >
                   <span>Start a Project</span>
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -336,26 +380,44 @@ export default function App() {
         >
           <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-12 px-6 md:px-12 lg:grid-cols-12">
             <div className="lg:col-span-4">
-              <p className="text-[11px] font-medium uppercase tracking-[0.26em] text-[#E8A861]">
-                FAQ
-              </p>
+              <LuxuryText
+                as="p"
+                text="FAQ"
+                variant="eyebrow"
+                baseDelay={60}
+                className="text-[11px] font-medium uppercase text-[#E8A861]"
+              />
               <h2
                 id="faq-heading"
                 className="mt-4 font-serif text-[clamp(2.2rem,4vw,3.4rem)] font-light leading-[1.06] tracking-[-0.02em] text-[#F4F1EA]"
               >
-                Clear answers before we build.
+                <LuxuryText
+                  text="Clear answers before we build."
+                  variant="display"
+                  baseDelay={120}
+                  staggerMs={68}
+                />
               </h2>
               <p className="mt-4 text-[14px] leading-relaxed text-[#9A968E]">
-                Everything you need to know about previews, mobile speed, booking integrations, and
-                launch timing.
+                <LuxuryText
+                  text="Everything you need to know about previews, mobile speed, booking integrations, and launch timing."
+                  variant="body"
+                  baseDelay={280}
+                  maxTotalStaggerMs={460}
+                />
               </p>
             </div>
 
             <div className="divide-y divide-[#1F1F23] border-y border-[#1F1F23] lg:col-span-8">
               {FAQS.map((item, idx) => {
                 const isOpen = openFaq === idx;
+                const rowDelay = 120 + idx * 85;
                 return (
-                  <div key={item.number}>
+                  <div
+                    key={item.number}
+                    style={{ '--lux-delay': `${rowDelay}ms` } as React.CSSProperties}
+                    className="lux-item-rise"
+                  >
                     <button
                       type="button"
                       aria-expanded={isOpen}
@@ -368,7 +430,12 @@ export default function App() {
                           {item.number}
                         </span>
                         <span className="font-serif text-[clamp(1.25rem,2vw,1.6rem)] font-light leading-[1.3] text-[#F4F1EA]">
-                          {item.question}
+                          <LuxuryText
+                            text={item.question}
+                            variant="body"
+                            baseDelay={rowDelay + 40}
+                            maxTotalStaggerMs={420}
+                          />
                         </span>
                       </div>
                       <span
@@ -391,7 +458,13 @@ export default function App() {
                     >
                       <div className="overflow-hidden">
                         <div className="pb-7 pl-9 pr-6 text-[15px] leading-[1.74] text-[#A5A096] md:pl-11">
-                          {item.answer}
+                          <LuxuryText
+                            text={item.answer}
+                            variant="body"
+                            trigger={isOpen}
+                            baseDelay={40}
+                            maxTotalStaggerMs={420}
+                          />
                         </div>
                       </div>
                     </div>
@@ -421,31 +494,51 @@ export default function App() {
           <div className="relative z-10 mx-auto grid max-w-[1440px] grid-cols-1 gap-14 px-6 md:px-12 lg:grid-cols-12 lg:gap-16">
             <div className="flex flex-col justify-between lg:col-span-5">
               <div>
-                <p className="text-[11px] font-medium uppercase tracking-[0.26em] text-[#E8A861]">
-                  Start a Project
-                </p>
+                <LuxuryText
+                  as="p"
+                  text="Start a Project"
+                  variant="eyebrow"
+                  baseDelay={60}
+                  className="text-[11px] font-medium uppercase text-[#E8A861]"
+                />
                 <h2
                   id="contact-heading"
                   className="mt-4 text-balance font-serif text-[clamp(2.8rem,5.6vw,4.8rem)] font-light leading-[0.98] tracking-[-0.025em] text-[#F4F1EA]"
                 >
-                  Let’s ignite your <span className="italic text-[#E8A861]">brand.</span>
+                  <LuxuryText
+                    variant="display"
+                    baseDelay={120}
+                    staggerMs={85}
+                    segments={[
+                      { text: 'Let’s ignite your' },
+                      { text: 'brand.', className: 'italic', sheen: true },
+                    ]}
+                  />
                 </h2>
                 <p className="mt-6 max-w-[440px] text-[15px] leading-[1.72] text-[#A5A096]">
-                  Send your business name, what you offer, and any links you already have. I’ll
-                  reply directly within an hour during working hours and can build a live preview
-                  before you commit.
+                  <LuxuryText
+                    text="Send your business name, what you offer, and any links you already have. I’ll reply directly within an hour during working hours and can build a live preview before you commit."
+                    variant="body"
+                    baseDelay={320}
+                    maxTotalStaggerMs={620}
+                  />
                 </p>
               </div>
 
               <div className="mt-10 border-t border-[#1F1F23] pt-8">
-                <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#8B877E]">
-                  Direct WhatsApp Line
-                </p>
+                <LuxuryText
+                  as="p"
+                  text="Direct WhatsApp Line"
+                  variant="eyebrow"
+                  baseDelay={380}
+                  className="text-[11px] font-medium uppercase text-[#8B877E]"
+                />
                 <a
                   href={BRAND.whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group mt-3 inline-flex items-center gap-3 font-mono text-[clamp(1.2rem,2vw,1.5rem)] tabular-nums text-[#F4F1EA] transition-colors hover:text-[#E8A861]"
+                  style={{ '--lux-delay': '460ms' } as React.CSSProperties}
+                  className="lux-item-rise group mt-3 inline-flex items-center gap-3 font-mono text-[clamp(1.2rem,2vw,1.5rem)] tabular-nums text-[#F4F1EA] transition-colors hover:text-[#E8A861]"
                 >
                   <span>{BRAND.whatsappNumber}</span>
                   <ArrowUpRight
@@ -454,7 +547,12 @@ export default function App() {
                   />
                 </a>
                 <p className="mt-2 text-[13px] text-[#8B877E]">
-                  {BRAND.region} · Forms, WhatsApp & Booking Links
+                  <LuxuryText
+                    text={`${BRAND.region} · Forms, WhatsApp & Booking Links`}
+                    variant="body"
+                    baseDelay={540}
+                    staggerMs={38}
+                  />
                 </p>
               </div>
             </div>
@@ -470,22 +568,37 @@ export default function App() {
       </main>
 
       {/* Quiet Editorial Footer */}
-      <footer className="border-t border-[#1F1F23] bg-[#000000] py-12">
+      <footer className="reveal-fade border-t border-[#1F1F23] bg-[#000000] py-12">
         <div className="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-6 px-6 text-[13px] text-[#8B877E] sm:flex-row sm:items-center md:px-12">
           <div>
-            <p className="font-medium text-[#F4F1EA]">{BRAND.name}</p>
-            <p className="mt-1 text-[12px] text-[#8B877E]">{BRAND.tagline}</p>
+            <p className="font-medium text-[#F4F1EA]">
+              <LuxuryText text={BRAND.name} variant="display" baseDelay={60} staggerMs={75} />
+            </p>
+            <p className="mt-1 text-[12px] text-[#8B877E]">
+              <LuxuryText text={BRAND.tagline} variant="body" baseDelay={180} staggerMs={42} />
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[12px]">
-            <span>{BRAND.founder}</span>
+            <span
+              style={{ '--lux-delay': '220ms' } as React.CSSProperties}
+              className="lux-item-rise"
+            >
+              {BRAND.founder}
+            </span>
             <span aria-hidden="true">·</span>
-            <span>{BRAND.region}</span>
+            <span
+              style={{ '--lux-delay': '290ms' } as React.CSSProperties}
+              className="lux-item-rise"
+            >
+              {BRAND.region}
+            </span>
             <span aria-hidden="true">·</span>
             <a
               href={BRAND.whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[#C8C3B9] transition-colors hover:text-[#E8A861]"
+              style={{ '--lux-delay': '360ms' } as React.CSSProperties}
+              className="lux-item-rise text-[#C8C3B9] transition-colors hover:text-[#E8A861]"
             >
               WhatsApp
             </a>

@@ -239,6 +239,7 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
           <img
             src={CINEMA_ASSETS.galleryHall}
             alt=""
+            loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
             onError={() => setBgError(true)}
@@ -381,7 +382,11 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
                       : 'border-[#1F1F23] hover:border-[#E8A861]/40'
                   }`}
                 >
-                  <ProjectPlate project={project} aspectClass="aspect-[16/10]" eager />
+                  <ProjectPlate
+                    project={project}
+                    aspectClass="aspect-[16/10]"
+                    eager={isInView || absOffset <= 1}
+                  />
                   {isCenter && (
                     <span
                       aria-hidden="true"
