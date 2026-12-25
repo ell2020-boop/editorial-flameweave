@@ -115,17 +115,17 @@ export function Preloader() {
         />
 
         {/* Fine corner framing metadata */}
-        <div className="relative z-10 flex items-center justify-between px-6 pt-7 text-[11px] font-medium uppercase tracking-[0.28em] text-[#A5A096] md:px-12 md:pt-10">
+        <div className="relative z-10 flex items-center justify-between px-6 pt-7 text-[11px] font-medium uppercase tracking-[0.28em] text-[#DDD6C8] md:px-12 md:pt-10">
           <span
             className={`inline-flex items-center gap-2.5 transition-all duration-700 ease-out ${
               ignited ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2'
             }`}
           >
-            <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#E8A861] shadow-[0_0_10px_#E8A861]" />
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#FFC46B] shadow-[0_0_10px_#FFC46B]" />
             <span>Flameweave Digital</span>
           </span>
           <span
-            className={`font-mono text-[11px] tracking-[0.24em] text-[#8B877E] transition-all duration-700 ease-out ${
+            className={`font-mono text-[11px] tracking-[0.24em] text-[#DDD6C8] transition-all duration-700 ease-out ${
               ignited ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2'
             }`}
           >
@@ -141,11 +141,11 @@ export function Preloader() {
               ignited && !isSplitting ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
             }`}
           >
-            <span className="h-px w-8 bg-gradient-to-r from-transparent to-[#E8A861]/70" />
-            <span className="flex h-7 w-7 items-center justify-center rounded-full border border-[#E8A861]/65 font-serif text-[12px] italic text-[#E8A861]">
+            <span className="h-px w-8 bg-gradient-to-r from-transparent to-[#FFC46B]/70" />
+            <span className="flex h-7 w-7 items-center justify-center rounded-full border border-[#FFC46B]/65 font-serif text-[12px] italic text-[#FFC46B]">
               F
             </span>
-            <span className="h-px w-8 bg-gradient-to-l from-transparent to-[#E8A861]/70" />
+            <span className="h-px w-8 bg-gradient-to-l from-transparent to-[#FFC46B]/70" />
           </div>
 
           <p
@@ -157,13 +157,13 @@ export function Preloader() {
                 : 'opacity-0 translate-y-full tracking-[0.34em]'
             }`}
           >
-            FLAME<span className="italic text-[#E8A861]">WEAVE</span>
+            FLAME<span className="italic text-[#FFC46B]">WEAVE</span>
           </p>
         </div>
 
         {/* Architectural subtle bottom-corner border brackets */}
-        <span className="absolute bottom-5 left-6 h-4 w-4 border-b border-l border-[#E8A861]/30 md:left-12" />
-        <span className="absolute bottom-5 right-6 h-4 w-4 border-b border-r border-[#E8A861]/30 md:right-12" />
+        <span className="absolute bottom-5 left-6 h-4 w-4 border-b border-l border-[#FFC46B]/30 md:left-12" />
+        <span className="absolute bottom-5 right-6 h-4 w-4 border-b border-r border-[#FFC46B]/30 md:right-12" />
       </div>
 
       {/* Bottom obsidian shutter door */}
@@ -186,7 +186,7 @@ export function Preloader() {
         {/* Quiet poetic tagline below the molten horizon */}
         <div className="absolute inset-x-0 top-0 z-10 flex flex-col items-center overflow-hidden px-6 pt-6 text-center md:pt-8">
           <p
-            className={`text-[11px] font-medium uppercase tracking-[0.34em] text-[#D2CDC4] transition-all duration-[780ms] delay-100 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            className={`text-[11px] font-medium uppercase tracking-[0.34em] text-[#F4EFE6] transition-all duration-[780ms] delay-100 ease-[cubic-bezier(0.16,1,0.3,1)] ${
               ignited
                 ? isSplitting
                   ? 'opacity-0 translate-y-6'
@@ -197,7 +197,7 @@ export function Preloader() {
             Weave the web. Ignite the brand.
           </p>
           <p
-            className={`mt-2.5 text-[11px] tracking-[0.18em] text-[#8B877E] transition-all duration-700 delay-200 ${
+            className={`mt-2.5 text-[11px] tracking-[0.18em] text-[#DDD6C8] transition-all duration-700 delay-200 ${
               ignited && !isSplitting ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
             }`}
           >
@@ -208,7 +208,7 @@ export function Preloader() {
         {/* Bottom framing hairlines & oversized serif forge counter */}
         <div className="absolute inset-x-0 bottom-0 z-10 flex items-end justify-between px-6 pb-7 md:px-12 md:pb-10">
           <div
-            className={`text-[11px] uppercase tracking-[0.24em] text-[#8B877E] transition-all duration-700 ${
+            className={`text-[11px] uppercase tracking-[0.24em] text-[#DDD6C8] transition-all duration-700 ${
               ignited ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
             }`}
           >
@@ -218,14 +218,14 @@ export function Preloader() {
           <div className="flex items-baseline gap-1.5">
             <span
               ref={percentRef}
-              className={`font-serif text-[clamp(3.2rem,7.2vw,5.8rem)] font-light leading-[0.82] tabular-nums tracking-[-0.03em] text-[#E8A861] transition-all duration-500 ${
+              className={`font-serif text-[clamp(3.2rem,7.2vw,5.8rem)] font-light leading-[0.82] tabular-nums tracking-[-0.03em] text-[#FFC46B] transition-all duration-500 ${
                 isSplitting ? 'opacity-0 scale-110' : 'opacity-100 scale-100'
               }`}
             >
               00
             </span>
             <span
-              className={`font-mono text-[12px] text-[#E8A861]/70 transition-opacity duration-500 ${
+              className={`font-mono text-[12px] text-[#FFC46B]/95 transition-opacity duration-500 ${
                 isSplitting ? 'opacity-0' : 'opacity-100'
               }`}
             >
@@ -235,8 +235,8 @@ export function Preloader() {
         </div>
 
         {/* Architectural top-corner border brackets */}
-        <span className="absolute left-6 top-5 h-4 w-4 border-l border-t border-[#E8A861]/30 md:left-12" />
-        <span className="absolute right-6 top-5 h-4 w-4 border-r border-t border-[#E8A861]/30 md:right-12" />
+        <span className="absolute left-6 top-5 h-4 w-4 border-l border-t border-[#FFC46B]/30 md:left-12" />
+        <span className="absolute right-6 top-5 h-4 w-4 border-r border-t border-[#FFC46B]/30 md:right-12" />
       </div>
 
       {/* Subtle floating champagne-gold sparks (pure CSS compositor transforms) */}

@@ -72,16 +72,30 @@ export function LuxuryText({
 }: LuxuryTextProps) {
   const ref = useRef<HTMLElement | null>(null);
   const [visible, setVisible] = useState(() => {
-    if (typeof trigger === 'boolean') return trigger;
     if (typeof window === 'undefined') return true;
     const isDesktopFine = window.matchMedia('(pointer: fine)').matches;
-    return isDesktopFine && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (isDesktopFine && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return true;
+    }
+    return false;
   });
 
   useEffect(() => {
     if (typeof trigger === 'boolean') {
-      setVisible((prev) => (prev === trigger ? prev : trigger));
-      return;
+      if (!trigger) {
+        setVisible(false);
+        return;
+      }
+      let raf2 = 0;
+      const raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => {
+          setVisible(true);
+        });
+      });
+      return () => {
+        cancelAnimationFrame(raf1);
+        cancelAnimationFrame(raf2);
+      };
     }
     if (visible) return;
     const el = ref.current;

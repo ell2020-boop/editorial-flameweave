@@ -189,8 +189,8 @@ export function HeroScene() {
         uTime: { value: 0 },
         uScroll: { value: 0 },
         uColorCore: { value: new THREE.Color('#050506') },
-        uColorAmber: { value: new THREE.Color('#E8A861') },
-        uColorBright: { value: new THREE.Color('#FFE8C4') },
+        uColorAmber: { value: new THREE.Color('#F2B263') },
+        uColorBright: { value: new THREE.Color('#FFEDC8') },
       },
       vertexShader: KNOT_VERTEX_SHADER,
       fragmentShader: KNOT_FRAGMENT_SHADER,
@@ -202,10 +202,10 @@ export function HeroScene() {
     // Subtle delicate golden wireframe cage hovering around the glass knot
     const wireGeo = new THREE.TorusKnotGeometry(1.4, 0.255, isTouchMobile ? 48 : 64, 8, 2, 3);
     const wireMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color('#E8A861'),
+      color: new THREE.Color('#F2B263'),
       wireframe: true,
       transparent: true,
-      opacity: 0.1,
+      opacity: 0.13,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
@@ -261,8 +261,8 @@ export function HeroScene() {
         uTime: { value: 0 },
         uPixelRatio: { value: dpr },
         uScroll: { value: 0 },
-        uAmber: { value: new THREE.Color('#E8A861') },
-        uIvory: { value: new THREE.Color('#FFF3DE') },
+        uAmber: { value: new THREE.Color('#F2B263') },
+        uIvory: { value: new THREE.Color('#FFF6E6') },
       },
       vertexShader: PARTICLE_VERTEX_SHADER,
       fragmentShader: PARTICLE_FRAGMENT_SHADER,
@@ -283,7 +283,7 @@ export function HeroScene() {
       }
       const geo = new THREE.BufferGeometry().setFromPoints(pts);
       const mat = new THREE.LineBasicMaterial({
-        color: new THREE.Color('#E8A861'),
+        color: new THREE.Color('#F2B263'),
         transparent: true,
         opacity,
         blending: THREE.AdditiveBlending,
@@ -330,14 +330,14 @@ export function HeroScene() {
       renderer.setSize(w, h, false);
 
       if (w >= 960) {
-        rootGroup.position.set(2.12, 0.02, 0);
-        rootGroup.scale.setScalar(0.92);
+        rootGroup.position.set(0, 0.14, -0.35);
+        rootGroup.scale.setScalar(0.96);
       } else if (w >= 640) {
-        rootGroup.position.set(0.85, 0.1, -0.6);
-        rootGroup.scale.setScalar(0.84);
+        rootGroup.position.set(0, 0.16, -0.75);
+        rootGroup.scale.setScalar(0.86);
       } else {
-        rootGroup.position.set(0, 0.35, -1.6);
-        rootGroup.scale.setScalar(0.72);
+        rootGroup.position.set(0, 0.25, -1.4);
+        rootGroup.scale.setScalar(0.74);
       }
     };
 

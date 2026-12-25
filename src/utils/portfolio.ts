@@ -453,7 +453,7 @@ export const CINEMA_ASSETS = {
   handsOrb: '/src/assets/images/fw_v2_hands_orb_1798222056794.jpg',
   galleryHall: '/src/assets/images/fw_v2_gallery_hall_1798222055832.jpg',
   monolithWireframe: '/src/assets/images/fw_v2_monolith_wireframe_1798222056980.jpg',
-  founderPortrait: '/src/assets/images/founder_portrait.webp',
+  founderPortrait: '/src/assets/images/founder_portrait_hd_1798241923501.jpg',
 };
 
 export interface CinemaChapter {
@@ -474,13 +474,13 @@ export const CINEMA_CHAPTERS: CinemaChapter[] = [
     number: '02',
     eyebrow: 'Craft Over Clutter',
     headline: 'Templates blend in. Presence commands trust.',
-    body: 'Every frame uses disciplined darkness, luminous photography, and weighted motion so your work feels like an exhibition, never a flyer.',
+    body: 'Every frame uses disciplined design, luminous photography, and weighted motion so your work feels like an exhibition, never a flyer.',
   },
   {
     number: '03',
     eyebrow: 'Zero Friction',
     headline: 'One unmistakable path: inquiry & booking.',
-    body: 'No bloated checkout walls. Every screen leads cleanly toward a private quote form, booking link, or direct WhatsApp conversation.',
+    body: 'No bloated checkout walls. Every screen leads cleanly toward a private quote form, booking link, or direct one-tap conversation.',
   },
 ];
 

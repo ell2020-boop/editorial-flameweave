@@ -9,17 +9,17 @@
   --color-obsidian: #060607;
   --color-charcoal: #0C0C0E;
   --color-graphite: #141417;
-  --color-hairline: #1F1F23;
-  --color-ivory: #F4F1EA;
-  --color-ash: #9A968E;
-  --color-ember: #E8A861;
-  --color-ember-bright: #F4C384;
+  --color-hairline: #34343E;
+  --color-ivory: #FFFFFF;
+  --color-ash: #DDD6C8;
+  --color-ember: #FFC46B;
+  --color-ember-bright: #FFE3A3;
 }
 
 @layer base {
   html {
     background-color: #000000;
-    color: #F4F1EA;
+    color: #FFFFFF;
     font-family: "Manrope", system-ui, -apple-system, sans-serif;
   }
 
@@ -29,7 +29,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid #E8A861;
+    outline: 2px solid #FFC46B;
     outline-offset: 2px;
   }
 }
@@ -133,12 +133,12 @@
 .intro-gold-sheen {
   background-image: linear-gradient(
     110deg,
-    #f4f1ea 0%,
-    #f4f1ea 36%,
-    #ffe8c4 48%,
-    #e8a861 54%,
-    #f4f1ea 66%,
-    #f4f1ea 100%
+    #ffffff 0%,
+    #ffffff 32%,
+    #fff7df 47%,
+    #ffc46b 54%,
+    #ffffff 68%,
+    #ffffff 100%
   );
   background-size: 240% 100%;
   -webkit-background-clip: text;
@@ -259,11 +259,11 @@
 .lux-gold-sweep {
   background-image: linear-gradient(
     112deg,
-    #e8a861 0%,
-    #e8a861 36%,
-    #fff1d4 50%,
-    #e8a861 64%,
-    #e8a861 100%
+    #ffc46b 0%,
+    #ffc46b 32%,
+    #fff9e8 50%,
+    #ffc46b 68%,
+    #ffc46b 100%
   );
   background-size: 240% 100%;
   -webkit-background-clip: text;

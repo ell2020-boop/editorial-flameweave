@@ -158,13 +158,13 @@ export function ScrollytellingStage() {
                 fetchPriority="low"
                 referrerPolicy="no-referrer"
                 onError={() => setImgError(true)}
-                className="h-full w-full object-cover object-center opacity-58 mix-blend-lighten md:object-[center_48%]"
+                className="h-full w-full object-cover object-center opacity-70 mix-blend-lighten md:object-[center_48%]"
               />
             )}
           </div>
           {/* Vignette masks dissolving edges seamlessly into pure #000000 */}
           <div className="absolute inset-0 bg-gradient-to-b from-[#000000] via-transparent to-[#000000]" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#000000]/92 via-[#000000]/36 to-[#000000]/92" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#000000]/86 via-[#000000]/28 to-[#000000]/86" />
         </div>
 
         {/* LIVE 4,200-particle 3D GLSL morphing orb core */}
@@ -176,16 +176,16 @@ export function ScrollytellingStage() {
           className="pointer-events-none absolute inset-0 z-[6]"
           style={{
             background:
-              'radial-gradient(circle at 50% 50%, rgba(0,0,0,0.48) 0%, rgba(0,0,0,0.22) 38%, transparent 70%)',
+              'radial-gradient(circle at 50% 50%, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.28) 42%, transparent 72%)',
           }}
         />
 
         {/* Top hairline label */}
         <div className="relative z-10 mx-auto flex w-full max-w-[1440px] items-center justify-between px-6 pt-24 md:px-12 md:pt-28">
-          <p className="text-[11px] font-medium uppercase tracking-[0.26em] text-[#E8A861]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[#FFC46B]">
             Why Presence Matters
           </p>
-          <span className="font-mono text-[12px] tabular-nums text-[#A5A096]">
+          <span className="font-mono text-[12px] font-medium tabular-nums text-[#DDD6C8]">
             0{displayedChapter + 1} / 0{CINEMA_CHAPTERS.length}
           </span>
         </div>
@@ -208,13 +208,13 @@ export function ScrollytellingStage() {
                         : 'absolute inset-0 opacity-0 translate-y-8 scale-95 pointer-events-none'
                   }`}
                 >
-                  <p className="mb-5 text-[12px] font-medium uppercase tracking-[0.24em] text-[#E8A861]">
+                  <p className="mb-5 text-[12px] font-semibold uppercase tracking-[0.24em] text-[#FFC46B]">
                     {chapter.number} · {chapter.eyebrow}
                   </p>
-                  <h2 className="text-balance font-serif text-[clamp(2.5rem,6.2vw,5.4rem)] font-light leading-[0.98] tracking-[-0.025em] text-[#F4F1EA]">
+                  <h2 className="text-balance font-serif text-[clamp(2.5rem,6.2vw,5.4rem)] font-light leading-[0.98] tracking-[-0.025em] text-[#FFFFFF] [text-shadow:0_2px_28px_rgba(0,0,0,0.65)]">
                     {chapter.headline}
                   </h2>
-                  <p className="mt-6 max-w-[580px] text-[15px] leading-[1.7] text-[#D2CDC4] md:text-[17px]">
+                  <p className="mt-6 max-w-[580px] text-[15px] leading-[1.7] text-[#F4EFE6] [text-shadow:0_2px_18px_rgba(0,0,0,0.75)] md:text-[17px]">
                     {chapter.body}
                   </p>
                 </article>
@@ -225,11 +225,11 @@ export function ScrollytellingStage() {
 
         {/* Bottom chapter scrubber */}
         <div className="relative z-10 mx-auto w-full max-w-[1440px] px-6 pb-10 md:px-12 md:pb-12">
-          <div className="h-px w-full bg-[#1F1F23]">
+          <div className="h-px w-full bg-[#2B2B33]">
             <div
               ref={progressLineRef}
               style={{ transform: 'scaleX(0.33)' }}
-              className="h-full w-full origin-left bg-[#E8A861] will-change-transform"
+              className="h-full w-full origin-left bg-[#F2B263] will-change-transform"
             />
           </div>
           <div className="mt-4 grid grid-cols-3 gap-4 md:gap-8">
@@ -244,15 +244,15 @@ export function ScrollytellingStage() {
                   className="group flex min-h-[44px] flex-col items-start text-left transition-colors cursor-pointer"
                 >
                   <span
-                    className={`font-mono text-[11px] tabular-nums tracking-[0.14em] transition-colors ${
-                      isActive ? 'text-[#E8A861]' : 'text-[#8B877E] group-hover:text-[#F4F1EA]'
+                    className={`font-mono text-[11px] font-medium tabular-nums tracking-[0.14em] transition-colors ${
+                      isActive ? 'text-[#FFC46B]' : 'text-[#DDD6C8] group-hover:text-[#FFFFFF]'
                     }`}
                   >
                     {chapter.number}
                   </span>
                   <span
                     className={`mt-1 text-[12px] font-medium transition-colors md:text-[13px] ${
-                      isActive ? 'text-[#F4F1EA]' : 'text-[#A5A096] group-hover:text-[#F4F1EA]'
+                      isActive ? 'text-[#FFFFFF]' : 'text-[#DDD6C8] group-hover:text-[#FFFFFF]'
                     }`}
                   >
                     {chapter.eyebrow}

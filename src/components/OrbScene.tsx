@@ -209,9 +209,9 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
         uProgress: { value: 0 },
         uTime: { value: 0 },
         uPixelRatio: { value: dpr },
-        uAmber: { value: new THREE.Color('#E8A861') },
-        uHot: { value: new THREE.Color('#FFBE6B') },
-        uIvory: { value: new THREE.Color('#FFF4DF') },
+        uAmber: { value: new THREE.Color('#F2B263') },
+        uHot: { value: new THREE.Color('#FFD17F') },
+        uIvory: { value: new THREE.Color('#FFF7E8') },
       },
       vertexShader: MORPH_VERTEX_SHADER,
       fragmentShader: MORPH_FRAGMENT_SHADER,
@@ -231,7 +231,7 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
       }
       const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
       const lineMat = new THREE.LineBasicMaterial({
-        color: new THREE.Color('#E8A861'),
+        color: new THREE.Color('#F2B263'),
         transparent: true,
         opacity,
         blending: THREE.AdditiveBlending,

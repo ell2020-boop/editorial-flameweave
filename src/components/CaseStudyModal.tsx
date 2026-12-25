@@ -37,12 +37,12 @@ export function CaseStudyModal({ project, onClose, onStartSimilar }: CaseStudyMo
       onClick={onClose}
     >
       <div
-        className="relative max-h-[92vh] w-full max-w-5xl overflow-y-auto border border-[#1F1F23] bg-[#060607] text-[#F4F1EA]"
+        className="relative max-h-[92vh] w-full max-w-5xl overflow-y-auto border border-[#363642] bg-[#060607] text-[#FFFFFF]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top bar inside modal */}
-        <div className="sticky top-0 z-20 flex items-center justify-between border-b border-[#1F1F23] bg-[#060607] px-6 py-4 md:px-8">
-          <div className="flex items-center gap-2 text-[12px] font-mono tabular-nums text-[#A19E97]">
+        <div className="sticky top-0 z-20 flex items-center justify-between border-b border-[#363642] bg-[#060607] px-6 py-4 md:px-8">
+          <div className="flex items-center gap-2 text-[12px] font-mono tabular-nums text-[#DDD6C8]">
             <span>{project.indexLabel}</span>
             <span aria-hidden="true">·</span>
             <span className="font-sans text-[12px]">{project.categoryLabel}</span>
@@ -53,7 +53,7 @@ export function CaseStudyModal({ project, onClose, onStartSimilar }: CaseStudyMo
             type="button"
             onClick={onClose}
             aria-label={`Close ${project.client} case study`}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#24242A] text-[#F2EFE9] transition-colors hover:border-[#E8A861] hover:text-[#E8A861] cursor-pointer"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#3B3B44] text-[#FFFFFF] transition-colors hover:border-[#F2B263] hover:text-[#FFC46B] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -67,28 +67,28 @@ export function CaseStudyModal({ project, onClose, onStartSimilar }: CaseStudyMo
           <div className="md:col-span-7">
             <h2
               id="case-study-title"
-              className="font-serif text-[clamp(2rem,3.4vw,3rem)] font-medium leading-[1.08] tracking-[-0.015em] text-[#F2EFE9] text-balance"
+              className="font-serif text-[clamp(2rem,3.4vw,3rem)] font-medium leading-[1.08] tracking-[-0.015em] text-[#FFFFFF] text-balance"
             >
               {project.client}
             </h2>
-            <p className="mt-2 text-[15px] font-medium text-[#E8A861]">{project.title}</p>
-            <p className="mt-6 max-w-xl text-[15px] leading-[1.7] text-[#C8C4BC]">
+            <p className="mt-2 text-[15px] font-medium text-[#FFC46B]">{project.title}</p>
+            <p className="mt-6 max-w-xl text-[15px] leading-[1.7] text-[#F4EFE6]">
               {project.summary}
             </p>
 
-            <div className="mt-8 border-t border-[#24242A] pt-6">
-              <p className="text-[12px] font-medium tracking-[0.06em] text-[#A19E97]">
+            <div className="mt-8 border-t border-[#363642] pt-6">
+              <p className="text-[12px] font-medium tracking-[0.06em] text-[#DDD6C8]">
                 Key Deliverables
               </p>
               <ul className="mt-4 space-y-3">
                 {project.highlights.map((item) => (
                   <li
                     key={item}
-                    className="flex items-start gap-3 text-[14px] leading-relaxed text-[#F2EFE9]"
+                    className="flex items-start gap-3 text-[14px] leading-relaxed text-[#FFFFFF]"
                   >
                     <span
                       aria-hidden="true"
-                      className="mt-2 h-px w-4 shrink-0 bg-[#E8A861]"
+                      className="mt-2 h-px w-4 shrink-0 bg-[#F2B263]"
                     />
                     <span>{item}</span>
                   </li>
@@ -97,19 +97,19 @@ export function CaseStudyModal({ project, onClose, onStartSimilar }: CaseStudyMo
             </div>
           </div>
 
-          <div className="flex flex-col justify-between gap-8 border-t border-[#24242A] pt-6 md:col-span-5 md:border-l md:border-t-0 md:pl-8 md:pt-0">
+          <div className="flex flex-col justify-between gap-8 border-t border-[#363642] pt-6 md:col-span-5 md:border-l md:border-t-0 md:pl-8 md:pt-0">
             <dl className="space-y-5 text-[14px]">
               <div>
-                <dt className="text-[12px] text-[#A19E97]">Role</dt>
-                <dd className="mt-1 font-medium text-[#F2EFE9]">{project.role}</dd>
+                <dt className="text-[12px] text-[#DDD6C8]">Role</dt>
+                <dd className="mt-1 font-medium text-[#FFFFFF]">{project.role}</dd>
               </div>
               <div>
-                <dt className="text-[12px] text-[#A19E97]">Location</dt>
-                <dd className="mt-1 font-medium text-[#F2EFE9]">{project.location}</dd>
+                <dt className="text-[12px] text-[#DDD6C8]">Location</dt>
+                <dd className="mt-1 font-medium text-[#FFFFFF]">{project.location}</dd>
               </div>
               <div>
-                <dt className="text-[12px] text-[#A19E97]">Year</dt>
-                <dd className="mt-1 font-mono tabular-nums text-[#F2EFE9]">{project.year}</dd>
+                <dt className="text-[12px] text-[#DDD6C8]">Year</dt>
+                <dd className="mt-1 font-mono tabular-nums text-[#FFFFFF]">{project.year}</dd>
               </div>
             </dl>
 
@@ -117,7 +117,7 @@ export function CaseStudyModal({ project, onClose, onStartSimilar }: CaseStudyMo
               <button
                 type="button"
                 onClick={() => onStartSimilar(project.recommendedService, project.client)}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#F2EFE9] px-6 py-3.5 text-[13px] font-semibold text-[#070708] transition-colors hover:bg-[#E8A861] cursor-pointer"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#FAF7F1] px-6 py-3.5 text-[13px] font-semibold text-[#000000] transition-colors hover:bg-[#FFD996] cursor-pointer"
               >
                 <span>Build Something Like This</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -127,7 +127,7 @@ export function CaseStudyModal({ project, onClose, onStartSimilar }: CaseStudyMo
                 href={project.liveUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#24242A] px-6 py-3.5 text-[13px] font-medium text-[#F2EFE9] transition-colors hover:border-[#E8A861] hover:text-[#E8A861]"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#3B3B44] px-6 py-3.5 text-[13px] font-medium text-[#FFFFFF] transition-colors hover:border-[#F2B263] hover:text-[#FFC46B]"
               >
                 <span>Visit Live Site</span>
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />

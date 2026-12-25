@@ -140,7 +140,7 @@ export function CustomCursor() {
       <div
         ref={dotRef}
         style={{ opacity: 0 }}
-        className={`fixed left-0 top-0 h-1.5 w-1.5 rounded-full bg-[#E8A861] transition-opacity duration-200 will-change-transform ${
+        className={`fixed left-0 top-0 h-1.5 w-1.5 rounded-full bg-[#F2B263] transition-opacity duration-200 will-change-transform ${
           hasTextLabel ? 'scale-0' : 'scale-100'
         }`}
       />
@@ -149,14 +149,14 @@ export function CustomCursor() {
         style={{ opacity: 0 }}
         className={`fixed left-0 top-0 flex items-center justify-center rounded-full border transition-[width,height,background-color,border-color,opacity] duration-200 ease-out will-change-transform ${
           hasTextLabel
-            ? 'h-16 w-16 border-[#E8A861] bg-[#E8A861]/18'
+            ? 'h-16 w-16 border-[#F2B263] bg-[#F2B263]/20'
             : isInteractive
-              ? 'h-11 w-11 border-[#E8A861]/80 bg-transparent'
-              : 'h-8 w-8 border-[#F4F1EA]/28 bg-transparent'
+              ? 'h-11 w-11 border-[#F2B263]/90 bg-transparent'
+              : 'h-8 w-8 border-[#FAF7F1]/36 bg-transparent'
         }`}
       >
         {hasTextLabel && (
-          <span className="font-mono text-[9px] font-medium tracking-[0.2em] text-[#FFF3DE]">
+          <span className="font-mono text-[9px] font-medium tracking-[0.2em] text-[#FFFDF5]">
             {label}
           </span>
         )}
