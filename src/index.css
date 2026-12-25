@@ -1,0 +1,184 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-void: #000000;
+  --color-obsidian: #060607;
+  --color-charcoal: #0C0C0E;
+  --color-graphite: #141417;
+  --color-hairline: #1F1F23;
+  --color-ivory: #F4F1EA;
+  --color-ash: #9A968E;
+  --color-ember: #E8A861;
+  --color-ember-bright: #F4C384;
+}
+
+@layer base {
+  html {
+    background-color: #000000;
+    color: #F4F1EA;
+    font-family: "Manrope", system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    background-color: #000000;
+    overflow-x: clip;
+  }
+
+  :focus-visible {
+    outline: 2px solid #E8A861;
+    outline-offset: 2px;
+  }
+}
+
+/* Hero initial subtle rise */
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.hero-stagger {
+  animation: hero-rise 950ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Gentle breathing pulse on floating scroll cue line */
+@keyframes cue-glide {
+  0% {
+    transform: translate3d(0, -100%, 0);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 120%, 0);
+    opacity: 0;
+  }
+}
+
+.scroll-cue-line {
+  animation: cue-glide 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Subtle horizontal marquee divider */
+@keyframes marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 46s linear infinite;
+}
+
+.marquee-track:hover {
+  animation-play-state: paused;
+}
+
+/* Subtle editorial reveal */
+.reveal-fade {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition: opacity 760ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 760ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.reveal-fade.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Auto-advancing Selected Work hairline progress bar */
+@keyframes carousel-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.carousel-progress-bar {
+  transform-origin: left center;
+  animation: carousel-progress 2800ms linear forwards;
+}
+
+/* Luxury intro title metallic sheen & subtle floating gold sparks */
+@keyframes intro-sheen {
+  0% {
+    background-position: 180% 50%;
+  }
+  100% {
+    background-position: -80% 50%;
+  }
+}
+
+.intro-gold-sheen {
+  background-image: linear-gradient(
+    110deg,
+    #f4f1ea 0%,
+    #f4f1ea 36%,
+    #ffe8c4 48%,
+    #e8a861 54%,
+    #f4f1ea 66%,
+    #f4f1ea 100%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: intro-sheen 1800ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes intro-spark-drift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.6);
+  }
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -36px, 0) scale(1.1);
+  }
+}
+
+.intro-spark {
+  animation: intro-spark-drift var(--dur, 1800ms) ease-out var(--delay, 0ms) infinite;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+/* Reduced motion compliance */
+@media (prefers-reduced-motion: reduce) {
+  .hero-stagger,
+  .scroll-cue-line,
+  .marquee-track,
+  .carousel-progress-bar,
+  .intro-gold-sheen,
+  .intro-spark {
+    animation: none;
+  }
+  .reveal-fade {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
