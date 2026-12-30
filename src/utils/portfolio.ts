@@ -55,12 +55,32 @@ export interface FaqItem {
   answer: string;
 }
 
+export interface PackageTier {
+  number: string;
+  name: string;
+  startingPrice: string;
+  priceCaption: string;
+  deliveryWindow: string;
+  idealFor: string;
+  highlights: string[];
+  recommended?: boolean;
+  serviceValue: ProjectServiceType;
+  inquiryNote: string;
+}
+
+export interface OwnershipPrinciple {
+  number: string;
+  title: string;
+  detail: string;
+}
+
 export interface InquiryFormValues {
   name: string;
   phone: string;
   email: string;
   service: ProjectServiceType;
   timeline: string;
+  selectedTier?: string;
   message: string;
   honey: string;
 }
@@ -302,61 +322,149 @@ export const PROCESS_STEPS: ProcessStep[] = [
   },
 ];
 
-export const GUARANTEES: GuaranteeItem[] = [
+export const PACKAGE_TIERS: PackageTier[] = [
   {
     number: '01',
-    title: 'Fast Turnaround',
-    description:
-      'Clear milestones from structure to launch without agency bloat, so your brand starts converting inquiries sooner.',
-    footnote: 'Streamlined 3–7 day workflow',
+    name: 'Launch & Landing Site',
+    startingPrice: 'From $400+',
+    priceCaption: 'Final quote tailored after brief',
+    deliveryWindow: '3–5 days',
+    idealFor: 'Solo founders, local services, and high-converting single-page launches.',
+    highlights: [
+      'One complete editorial landing page with custom layout & motion',
+      'Copywriting polish & brand positioning included',
+      'Mobile-first tuning, SSL launch & foundational SEO',
+      'Quote form, booking link & one-tap WhatsApp routing',
+    ],
+    serviceValue: 'Business Lead Website',
+    inquiryNote: 'Launch & Landing Site (From $400+)',
   },
   {
     number: '02',
-    title: 'Mobile-First Speed',
-    description:
-      'Most first visits happen from Instagram, WhatsApp, or email on a phone. Every effect stays smooth and readable on small screens.',
-    footnote: 'Engineered for phone screens first',
+    name: 'Multi-Page Brand Site',
+    startingPrice: 'From $800+',
+    priceCaption: 'Most chosen · Exact scope quoted upfront',
+    deliveryWindow: '5–7 days',
+    idealFor: 'Growing businesses, architects, builders, advisory firms & wellness clinics.',
+    highlights: [
+      'Up to 5 custom pages with cohesive editorial hierarchy',
+      'Structured case studies, service menus & FAQ objections',
+      'Full copywriting, SEO foundations & Google Maps/booking embeds',
+      'Direct post-launch edits via WhatsApp & quarterly check-up option',
+    ],
+    recommended: true,
+    serviceValue: 'Architecture & Brand Showcase',
+    inquiryNote: 'Multi-Page Brand Site (From $800+)',
   },
   {
     number: '03',
-    title: 'Direct One-Tap Contact',
+    name: 'Interactive 3D & WebGL',
+    startingPrice: 'From $2,500+',
+    priceCaption: 'Bespoke creative studio scope',
+    deliveryWindow: '7–14 days',
+    idealFor: 'Flagship brands demanding museum-grade 3D visuals and scroll storytelling.',
+    highlights: [
+      'Custom Three.js / GLSL shaders tailored to your brand world',
+      'Scroll-driven story chapters & interactive 3D showcase gallery',
+      'Unified live 3D & damped motion tuned for desktop and mobile',
+      'Priority sprint, full asset ownership & direct launch handoff',
+    ],
+    serviceValue: 'Architecture & Brand Showcase',
+    inquiryNote: 'Interactive 3D & WebGL Experience (From $2,500+)',
+  },
+];
+
+export const INCLUDED_ESSENTIALS = [
+  { label: 'Copy & Positioning Included', detail: 'Clear messaging written around buyer trust' },
+  { label: 'Client-Owned Launch Setup', detail: 'Domain, hosting & SSL registered cleanly in your name' },
+  { label: 'Zero-Friction Lead Routing', detail: 'Validated quote form, booking link & WhatsApp button' },
+  { label: 'No Forced Monthly Retainer', detail: 'Optional Year-2 hosting & quarterly check-up care only' },
+];
+
+export const OWNERSHIP_PRINCIPLES: OwnershipPrinciple[] = [
+  {
+    number: '01',
+    title: 'One Person, End to End',
+    detail: 'Strategy, copy, design, 3D build, and launch handled directly by Fortune—nothing outsourced.',
+  },
+  {
+    number: '02',
+    title: 'Copywriting Included',
+    detail: 'No staring at blank docs. I sharpen your positioning and write clean copy built to earn inquiries.',
+  },
+  {
+    number: '03',
+    title: 'You Own Everything',
+    detail: 'Your domain, hosting setup, and final website remain cleanly registered under your name.',
+  },
+  {
+    number: '04',
+    title: 'Edits via WhatsApp',
+    detail: 'Minor text, pricing, and photo updates handled directly over chat without ticket queues.',
+  },
+];
+
+export const GUARANTEES: GuaranteeItem[] = [
+  {
+    number: '01',
+    title: 'On-Time Delivery Credit',
     description:
-      'Zero friction when a buyer is ready. Clean forms, WhatsApp, phone call, and booking links sit exactly where decisions happen.',
-    footnote: 'Forms, WhatsApp, Call & Booking ready',
+      'Every project ships against an agreed launch window. If delivery slips past our deadline after your content handover, $20 is credited back for every late day.',
+    footnote: '$20/day late-delivery credit guarantee',
+  },
+  {
+    number: '02',
+    title: 'Fair 50 / 50 Milestone Terms',
+    description:
+      'Inspect a live preview direction before committing. Once approved, pay 50% to begin the build and the remaining 50% only after final review at launch.',
+    footnote: '50% deposit · 50% on launch approval',
+  },
+  {
+    number: '03',
+    title: 'Zero Outsourcing',
+    description:
+      'No junior hand-offs or disappearing account managers. One designer owns positioning, copy, visuals, mobile speed, and launch accountability.',
+    footnote: 'Direct founder communication start to finish',
+  },
+  {
+    number: '04',
+    title: 'Direct Care & No Lock-In',
+    description:
+      'Minor text, price, and photo changes happen directly via WhatsApp. Optional Year-2 renewal covers domain, hosting, SSL, and quarterly check-ups—never a forced retainer.',
+    footnote: 'No forced monthly agency contracts',
   },
 ];
 
 export const FAQS: FaqItem[] = [
   {
     number: '01',
-    question:
-      'I already get clients through Instagram, Google Maps, or word of mouth. Will a website actually bring more inquiries?',
+    question: 'How does pricing work, and do I have to pay everything upfront?',
     answer:
-      'Yes. High-ticket clients almost always check your website before sending a message or booking. An editorial site turns casual referrals into instant trust so fewer people hesitate, ghost, or ask for discounts.',
+      'Packages start from $400+ for a single-page launch site, $800+ for a multi-page brand site, and $2,500+ for bespoke interactive 3D/WebGL builds. After you share your brief, I send a tailored fixed quote. Payment is split fairly: 50% to start after preview approval and 50% only upon final launch review.',
   },
   {
     number: '02',
-    question: 'Most of my clients browse on their phones. How will my site look and feel on mobile?',
+    question: 'What happens if the project is delivered late?',
     answer:
-      'Every Flameweave site is engineered for phone screens first. Typography scales cleanly, touch targets are generous, and subtle motion is tuned so pages feel fast and fluid rather than heavy.',
+      'Once your content, links, and photos are handed over, we lock in a clear launch date. If I deliver late past that agreed deadline, I credit $20 back off your balance for every day delayed—no excuses.',
   },
   {
     number: '03',
-    question: 'Can you connect my existing booking link, WhatsApp, or contact forms?',
+    question: 'Do you handle copywriting, domain setup, and ongoing edits—or outsource them?',
     answer:
-      'Yes. I specialize in direct lead and booking workflows, connecting Calendly, Cal.com, WhatsApp chat links, click-to-call buttons, and direct quote forms straight to your inbox.',
+      'Nothing is outsourced. I handle positioning, copywriting, design, interactive development, and launch personally. Your domain, hosting, and SSL are set up in your name, and minor text, price, or photo tweaks can be sent straight to me on WhatsApp.',
   },
   {
     number: '04',
-    question: 'How long does it take to launch, and will I have to pay a monthly agency retainer?',
+    question: 'Most of my clients browse on their phones. How will my site look and feel on mobile?',
     answer:
-      'Most portfolio, brand, and business sites launch within 3 to 7 days once your copy and photos are ready. There is no forced monthly retainer, and ongoing care is strictly optional.',
+      'Every Flameweave site is built to deliver the same polished visual flow on phone screens as desktop. Typography stays sharp, touch targets are generous, and 3D/scroll effects are tuned so pages feel smooth and responsive.',
   },
   {
     number: '05',
-    question: 'How do we get started without risking money upfront?',
+    question: 'Is there a forced monthly retainer after launch?',
     answer:
-      'Send over your business name, what you offer, and any links or photos you already have. I can put together a live preview so you can test the look, speed, and mobile feel on your own phone before committing to launch.',
+      'No. Once launched, the site is yours with zero locked monthly retainer. Optional annual renewal from Year 2 covers domain, hosting, SSL, security patches, and quarterly check-ups only if you want me managing it.',
   },
 ];
 
@@ -430,6 +538,7 @@ export function formatInquiryBrief(values: InquiryFormValues): string {
     `Name: ${values.name.trim()}`,
     `Phone / WhatsApp: ${values.phone.trim()}`,
     values.email.trim() ? `Email: ${values.email.trim()}` : null,
+    values.selectedTier?.trim() ? `Package Tier: ${values.selectedTier.trim()}` : null,
     `Service: ${values.service}`,
     `Timeline: ${values.timeline}`,
     values.message.trim() ? `Details: ${values.message.trim()}` : null,

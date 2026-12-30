@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import {
   createFrameScheduler,
+  createSmoothClock,
   detectSoftwareWebGL,
   disposeObjectTree,
 } from '../utils/webgl';
@@ -44,13 +45,13 @@ const MORPH_VERTEX_SHADER = `
     vec4 mvPos = modelViewMatrix * vec4(blended, 1.0);
     gl_Position = projectionMatrix * mvPos;
 
-    // Two-tier sizing: dense pinpoint gold dust + glowing hero embers cuts overdraw dramatically
-    float isEmber = step(0.89, aSeed);
-    float depthScale = 7.4 / max(1.8, -mvPos.z);
-    float basePx = mix(1.05 + aSeed * 1.05, 2.75 + aSeed * 1.45, isEmber) * (1.0 + swirl * 0.35);
-    gl_PointSize = clamp(basePx * uPixelRatio * depthScale, 1.1, mix(3.2, 7.0, isEmber));
+    // Two-tier sizing: bright visible gold dust + luminous hero embers
+    float isEmber = step(0.85, aSeed);
+    float depthScale = 8.0 / max(1.8, -mvPos.z);
+    float basePx = mix(1.65 + aSeed * 1.25, 3.45 + aSeed * 1.55, isEmber) * (1.0 + swirl * 0.32);
+    gl_PointSize = clamp(basePx * uPixelRatio * depthScale, 1.5, mix(4.6, 8.8, isEmber));
 
-    vEnergy = 0.6 + 0.4 * sin(uTime * (1.25 + aSeed * 2.15) + aSeed * 29.0);
+    vEnergy = 0.74 + 0.26 * sin(uTime * (1.25 + aSeed * 2.15) + aSeed * 29.0);
     vSeed = aSeed;
     vEmber = isEmber;
   }
@@ -70,10 +71,10 @@ const MORPH_FRAGMENT_SHADER = `
     float r2 = dot(uv, uv);
     float falloff = max(0.0, 1.0 - r2 * 4.0);
     float soft = falloff * falloff;
-    float glow = mix(falloff, soft * (1.35 - 0.35 * r2 * 4.0), vEmber);
-    vec3 col = mix(uAmber, uHot, smoothstep(0.35, 0.85, vSeed));
-    col = mix(col, uIvory, smoothstep(0.84, 0.99, vSeed));
-    gl_FragColor = vec4(col, glow * vEnergy * mix(0.82, 0.98, vEmber));
+    float glow = mix(falloff * 1.15, soft * (1.5 - 0.35 * r2 * 4.0), vEmber);
+    vec3 col = mix(uAmber, uHot, smoothstep(0.32, 0.82, vSeed));
+    col = mix(col, uIvory, smoothstep(0.8, 0.98, vSeed));
+    gl_FragColor = vec4(col, min(1.0, glow * vEnergy * mix(0.95, 1.0, vEmber)));
   }
 `;
 
@@ -121,6 +122,8 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
         renderer = new THREE.WebGLRenderer({
           antialias: !isSoftwareGl && !isTouchMobile,
           alpha: true,
+          stencil: false,
+          preserveDrawingBuffer: false,
           powerPreference: isTouchMobile ? 'default' : 'high-performance',
         });
       } catch {
@@ -130,8 +133,8 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
     const dpr = isSoftwareGl
       ? 1
       : isTouchMobile
-        ? 1
-        : Math.min(window.devicePixelRatio || 1, 1.35);
+        ? Math.min(window.devicePixelRatio || 1, 1.15)
+        : Math.min(window.devicePixelRatio || 1, 1.25);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setPixelRatio(dpr);
     renderer.setClearColor(0x000000, 0);
@@ -147,7 +150,7 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
     const group = new THREE.Group();
     scene.add(group);
 
-    const count = isTouchMobile ? 1800 : isSoftwareGl ? 2200 : 4200;
+    const count = isTouchMobile ? 1200 : isSoftwareGl ? 1400 : 2400;
     const posA = new Float32Array(count * 3); // Sphere
     const posB = new Float32Array(count * 3); // Precision Interlocking Torus
     const posC = new Float32Array(count * 3); // Architectural Portal Vortex
@@ -209,9 +212,9 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
         uProgress: { value: 0 },
         uTime: { value: 0 },
         uPixelRatio: { value: dpr },
-        uAmber: { value: new THREE.Color('#F2B263') },
-        uHot: { value: new THREE.Color('#FFD17F') },
-        uIvory: { value: new THREE.Color('#FFF7E8') },
+        uAmber: { value: new THREE.Color('#FFC973') },
+        uHot: { value: new THREE.Color('#FFE8AC') },
+        uIvory: { value: new THREE.Color('#FFFFFF') },
       },
       vertexShader: MORPH_VERTEX_SHADER,
       fragmentShader: MORPH_FRAGMENT_SHADER,
@@ -222,7 +225,7 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
     const points = new THREE.Points(geo, mat);
     group.add(points);
 
-    // Subtle concentric hairline rings framing the core
+    // Luminous concentric hairline rings framing the core
     const addRing = (radius: number, opacity: number, rx: number) => {
       const pts: THREE.Vector3[] = [];
       for (let i = 0; i <= 96; i++) {
@@ -231,7 +234,7 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
       }
       const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
       const lineMat = new THREE.LineBasicMaterial({
-        color: new THREE.Color('#F2B263'),
+        color: new THREE.Color('#FFD27D'),
         transparent: true,
         opacity,
         blending: THREE.AdditiveBlending,
@@ -241,12 +244,12 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
       group.add(line);
       return line;
     };
-    const haloA = addRing(2.1, 0.22, Math.PI * 0.44);
-    const haloB = addRing(2.55, 0.12, Math.PI * 0.62);
+    const haloA = addRing(2.1, 0.42, Math.PI * 0.44);
+    const haloB = addRing(2.55, 0.26, Math.PI * 0.62);
     // Lightweight converging portal gate rings (only 192 vertices total) that frame the camera fly-through
-    const portalRingA = addRing(1.55, 0.16, 0.0);
+    const portalRingA = addRing(1.55, 0.3, 0.0);
     portalRingA.position.z = 1.65;
-    const portalRingB = addRing(2.15, 0.1, 0.0);
+    const portalRingB = addRing(2.15, 0.2, 0.0);
     portalRingB.position.z = 3.05;
 
     let winW = Math.max(1, window.innerWidth);
@@ -275,6 +278,9 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
+      // Scale orb proportionally on tall portrait phones so torus & halo rings never clip
+      const orbScale = camera.aspect < 0.85 ? THREE.MathUtils.clamp(camera.aspect * 1.16, 0.68, 0.96) : 1;
+      group.scale.setScalar(orbScale);
     };
     updateSize(true);
     if (!isSoftwareGl && !isTouchMobile) {
@@ -289,7 +295,10 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
     let mouseX = 0;
     let mouseY = 0;
     let elapsed = 0;
-    let lastTime = performance.now();
+    let lastPortalAlpha = -1;
+    const smoothClock = createSmoothClock(0.033);
+    const portalMatA = portalRingA.material as THREE.LineBasicMaterial;
+    const portalMatB = portalRingB.material as THREE.LineBasicMaterial;
 
     const onPointerMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
@@ -301,16 +310,16 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
 
     const renderFrame = () => {
       if (contextLost) return;
-      const now = performance.now();
-      const delta = Math.min(0.05, (now - lastTime) / 1000);
-      lastTime = now;
+      const delta = smoothClock.tick();
       if (!prefersReduced) elapsed += delta;
 
       smoothProgress = prefersReduced
         ? progressRef.current
-        : THREE.MathUtils.damp(smoothProgress, progressRef.current, 6.0, delta);
-      mouseX = THREE.MathUtils.damp(mouseX, targetMouseX, 3.5, delta);
-      mouseY = THREE.MathUtils.damp(mouseY, targetMouseY, 3.5, delta);
+        : THREE.MathUtils.damp(smoothProgress, progressRef.current, 6.8, delta);
+      const ambientX = isTouchMobile && !prefersReduced ? Math.sin(elapsed * 0.32) * 0.24 : 0;
+      const ambientY = isTouchMobile && !prefersReduced ? Math.cos(elapsed * 0.26) * 0.16 : 0;
+      mouseX = THREE.MathUtils.damp(mouseX, targetMouseX + ambientX, 4.0, delta);
+      mouseY = THREE.MathUtils.damp(mouseY, targetMouseY + ambientY, 4.0, delta);
 
       mat.uniforms.uProgress.value = smoothProgress;
       mat.uniforms.uTime.value = elapsed;
@@ -322,8 +331,11 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
 
       // Bring portal guide rings forward into view only during chapters 2 & 3
       const portalAlpha = THREE.MathUtils.smoothstep(smoothProgress, 0.36, 0.85);
-      (portalRingA.material as THREE.LineBasicMaterial).opacity = 0.04 + portalAlpha * 0.24;
-      (portalRingB.material as THREE.LineBasicMaterial).opacity = 0.02 + portalAlpha * 0.16;
+      if (Math.abs(portalAlpha - lastPortalAlpha) > 0.002) {
+        lastPortalAlpha = portalAlpha;
+        portalMatA.opacity = 0.1 + portalAlpha * 0.42;
+        portalMatB.opacity = 0.06 + portalAlpha * 0.3;
+      }
       portalRingA.rotation.z = -elapsed * 0.12 + smoothProgress * 1.1;
       portalRingB.rotation.z = elapsed * 0.09 - smoothProgress * 0.9;
       portalRingA.position.z = 1.1 + smoothProgress * 1.65;
@@ -342,7 +354,7 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
       const camZ = 6.35 - p * 2.25 - divePush * 1.85;
 
       const targetFov = 44 + p * 8 + divePush * 9;
-      if (Math.abs(camera.fov - targetFov) > 0.005) {
+      if (Math.abs(camera.fov - targetFov) > 0.05) {
         camera.fov = targetFov;
         camera.updateProjectionMatrix();
       }
@@ -379,7 +391,7 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
     const onContextRestored = () => {
       contextLost = false;
       updateSize(true);
-      lastTime = performance.now();
+      smoothClock.reset();
       renderFrame();
     };
 
@@ -388,7 +400,7 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
         const nextVisible = Boolean(entry?.isIntersecting);
         if (nextVisible && !isVisible && !document.hidden && !contextLost) {
           isVisible = true;
-          lastTime = performance.now();
+          smoothClock.reset();
           scheduler.scheduleNext(renderFrame);
         } else {
           isVisible = nextVisible;
@@ -399,7 +411,7 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
 
     const onVisibility = () => {
       if (!document.hidden && isVisible && !contextLost && !prefersReduced) {
-        lastTime = performance.now();
+        smoothClock.reset();
         scheduler.scheduleNext(renderFrame);
       }
     };
@@ -447,7 +459,7 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
           startScene();
         }
       },
-      { rootMargin: isTouchMobile ? '500px 0px' : '600px 0px' },
+      { rootMargin: isTouchMobile ? '900px 0px' : '750px 0px' },
     );
     bootIo.observe(container);
 
@@ -456,13 +468,12 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
       cancelIdleCallback?: (id: number) => void;
     };
 
-    // On mobile, strictly wait until user scrolls near the stage so HeroScene stays silky smooth
-    if (!isTouchMobile) {
-      if (typeof win.requestIdleCallback === 'function') {
-        idleId = win.requestIdleCallback(startScene, { timeout: 900 });
-      } else {
-        timerId = window.setTimeout(startScene, 650);
-      }
+    // Stagger idle pre-warm after Hero settles so opening frame stays locked at 60fps
+    const idleTimeout = isTouchMobile ? 2200 : 1700;
+    if (typeof win.requestIdleCallback === 'function') {
+      idleId = win.requestIdleCallback(startScene, { timeout: idleTimeout });
+    } else {
+      timerId = window.setTimeout(startScene, isTouchMobile ? 1900 : 1400);
     }
 
     return () => {
@@ -480,7 +491,7 @@ export function OrbScene({ progressRef }: OrbSceneProps) {
     <div
       ref={mountRef}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-[5] h-full w-full"
+      className="pointer-events-none absolute inset-0 z-[5] h-full w-full [contain:paint_layout_style]"
     />
   );
 }

@@ -13,16 +13,12 @@ import {
 } from '../utils/portfolio';
 import { ProjectPlate } from './ProjectPlate';
 import { LuxuryText } from './LuxuryText';
+import { MagneticButton } from './MagneticButton';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface GalleryCarouselProps {
   onSelectProject: (project: PortfolioProject) => void;
 }
-
-const FILTER_OPTIONS: { id: ProjectCategory; label: string }[] = [
-  { id: 'all', label: 'All Work' },
-  { id: 'business', label: 'Architecture & Business' },
-  { id: 'wellness', label: 'Health & Wellness' },
-];
 
 const AUTO_ADVANCE_MS = 2800;
 
@@ -32,6 +28,7 @@ const AUTO_ADVANCE_MS = 2800;
  * paired with a hairline index ledger below.
  */
 export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
+  const { locale, t } = useLanguage();
   const [category, setCategory] = useState<ProjectCategory>('all');
   const [activeIndex, setActiveIndex] = useState(0);
   const [bgError, setBgError] = useState(false);
@@ -87,6 +84,9 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
   useEffect(() => {
     if (!isInView) return;
     let rafId = 0;
+    let sectionTop = 0;
+    let sectionHeight = 1;
+    let viewportH = Math.max(1, window.innerHeight);
     let targetProgress = 0;
     let smoothProgress = 0;
     let initialized = false;
@@ -100,18 +100,23 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
       bg.style.transform = `translate3d(0, ${shiftY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
     };
 
-    const readProgress = () => {
+    const measureBounds = () => {
       const el = sectionRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
-      const viewportH = Math.max(1, window.innerHeight);
-      const total = Math.max(1, viewportH + rect.height);
-      targetProgress = Math.min(1, Math.max(0, (viewportH - rect.top) / total));
+      sectionTop = rect.top + window.scrollY;
+      sectionHeight = Math.max(1, rect.height);
+      viewportH = Math.max(1, window.innerHeight);
+    };
+
+    const readProgress = () => {
+      const total = Math.max(1, viewportH + sectionHeight);
+      targetProgress = Math.min(1, Math.max(0, (viewportH - (sectionTop - window.scrollY)) / total));
     };
 
     const tick = (now: number) => {
       readProgress();
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      const dt = Math.min(0.033, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
       const alpha = 1 - Math.exp(-14 * dt);
       smoothProgress += (targetProgress - smoothProgress) * alpha;
@@ -128,6 +133,7 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
     };
 
     const syncNow = () => {
+      measureBounds();
       readProgress();
       if (!initialized) {
         initialized = true;
@@ -161,6 +167,15 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [isInView]);
+
+  const filterOptions: { id: ProjectCategory; label: string }[] = useMemo(
+    () => [
+      { id: 'all', label: t.work.filters.all },
+      { id: 'business', label: t.work.filters.business },
+      { id: 'wellness', label: t.work.filters.wellness },
+    ],
+    [t.work.filters.all, t.work.filters.business, t.work.filters.wellness],
+  );
 
   const counts = useMemo(() => getCategoryCounts(PROJECTS), []);
   const visibleProjects = useMemo(() => filterProjects(PROJECTS, category), [category]);
@@ -260,35 +275,35 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
             decoding="async"
             referrerPolicy="no-referrer"
             onError={() => setBgError(true)}
-            className="h-full w-full object-cover object-center opacity-64"
+            className="h-full w-full object-cover object-center opacity-[0.86] brightness-[1.12] contrast-[1.06]"
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#000000] via-[#000000]/34 to-[#000000]" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#000000]/78 via-transparent to-[#000000]/78" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#000000] via-[#000000]/16 to-[#000000]" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#000000]/58 via-transparent to-[#000000]/58" />
       </div>
 
       <div className="relative z-10 mx-auto max-w-[1440px] px-6 md:px-12">
         {/* Top exhibition heading + minimalist underline filter tabs */}
-        <div className="flex flex-col gap-8 border-b border-[#363642] pb-10 lg:flex-row lg:items-end lg:justify-between">
-          <div>
+        <div className="flex flex-col gap-8 border-b border-[#3E3E4C] pb-10 lg:flex-row lg:items-end lg:justify-between">
+          <div key={locale}>
             <LuxuryText
               as="p"
-              text="The Exhibition"
+              text={t.work.eyebrow}
               variant="eyebrow"
               baseDelay={40}
-              className="text-[11px] font-semibold uppercase text-[#FFC46B]"
+              className="text-[12px] font-semibold uppercase text-[#FFDC85]"
             />
             <h2
               id="work-heading"
-              className="mt-4 font-serif text-[clamp(2.6rem,5.4vw,4.6rem)] font-light leading-[1.0] tracking-[-0.025em] text-[#FFFFFF]"
+              className="mt-4 font-serif text-[clamp(2.7rem,5.6vw,4.8rem)] font-medium leading-[1.02] tracking-[-0.02em] text-[#FFFFFF]"
             >
               <LuxuryText
                 variant="display"
                 baseDelay={100}
                 staggerMs={80}
                 segments={[
-                  { text: 'Selected' },
-                  { text: 'Work.', className: 'italic', sheen: true },
+                  { text: t.work.headingStart },
+                  { text: t.work.headingItalic, className: 'italic', sheen: true },
                 ]}
               />
             </h2>
@@ -299,7 +314,7 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
             aria-label="Filter projects by industry"
             className="flex flex-wrap items-center gap-x-7 gap-y-3"
           >
-            {FILTER_OPTIONS.map((opt) => {
+            {filterOptions.map((opt) => {
               const selected = category === opt.id;
               return (
                 <button
@@ -308,17 +323,17 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
                   role="tab"
                   aria-selected={selected}
                   onClick={() => handleCategoryChange(opt.id)}
-                  className={`relative min-h-[40px] pb-2 text-[13px] font-medium transition-colors cursor-pointer ${
-                    selected ? 'text-[#FFFFFF]' : 'text-[#DDD6C8] hover:text-[#FFFFFF]'
+                  className={`relative min-h-[42px] pb-2 text-[14px] font-medium transition-colors cursor-pointer ${
+                    selected ? 'text-[#FFFFFF]' : 'text-[#F5F2EC] hover:text-[#FFFFFF]'
                   }`}
                 >
                   <span>{opt.label}</span>
-                  <span className="ml-2 font-mono text-[11px] tabular-nums text-[#FFC46B]">
+                  <span className="ms-2 font-mono text-[12px] tabular-nums text-[#FFDC85]">
                     {String(counts[opt.id]).padStart(2, '0')}
                   </span>
                   <span
                     aria-hidden="true"
-                    className={`absolute inset-x-0 bottom-0 h-[1.5px] bg-[#F2B263] transition-transform duration-300 ease-out origin-left ${
+                    className={`absolute inset-x-0 bottom-0 h-[1.5px] bg-[#FFC973] transition-transform duration-300 ease-out origin-left ${
                       selected ? 'scale-x-100' : 'scale-x-0'
                     }`}
                   />
@@ -355,10 +370,10 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
           {/* Subtle museum floor ambient pool reflection directly below active plate */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-2 left-1/2 h-24 w-[62%] -translate-x-1/2 rounded-full"
+            className="pointer-events-none absolute bottom-2 left-1/2 h-28 w-[68%] -translate-x-1/2 rounded-full"
             style={{
               background:
-                'radial-gradient(ellipse at 50% 50%, rgba(232,168,97,0.16) 0%, rgba(232,168,97,0.04) 48%, transparent 74%)',
+                'radial-gradient(ellipse at 50% 50%, rgba(255,201,115,0.34) 0%, rgba(255,201,115,0.10) 48%, transparent 74%)',
             }}
           />
 
@@ -372,7 +387,7 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
             const translateZ = isCenter ? 0 : absOffset === 1 ? -170 : -330;
             const rotateY = isCenter ? 0 : offset > 0 ? -24 : 24;
             const scale = isCenter ? 1 : absOffset === 1 ? 0.84 : 0.68;
-            const opacity = isHidden ? 0 : isCenter ? 1 : absOffset === 1 ? 0.56 : 0.24;
+            const opacity = isHidden ? 0 : isCenter ? 1 : absOffset === 1 ? 0.68 : 0.36;
             const zIndex = 30 - absOffset * 8;
 
             return (
@@ -427,23 +442,23 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
 
         {/* Active Slide Controls & Caption Bar */}
         {activeProject && (
-          <div className="relative mt-10 flex flex-col gap-6 border-y border-[#363642] py-8 md:mt-12 md:flex-row md:items-center md:justify-between">
+          <div className="relative mt-10 flex flex-col gap-6 border-y border-[#3E3E4C] py-8 md:mt-12 md:flex-row md:items-center md:justify-between">
             {/* Subtle top hairline auto-advance timer */}
             <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px overflow-hidden">
               {shouldAutoAdvance && (
                 <div
                   key={`${category}-${safeActiveIndex}-${timerResetKey}`}
-                  className="carousel-progress-bar h-full w-full bg-[#F2B263]"
+                  className="carousel-progress-bar h-full w-full bg-[#FFC973]"
                 />
               )}
             </div>
 
-            <div key={`${category}-${activeProject.id}`} className="max-w-[600px]">
-              <p className="font-mono text-[11px] font-medium tabular-nums tracking-[0.16em] text-[#FFC46B]">
+            <div key={`${locale}-${category}-${activeProject.id}`} className="max-w-[600px]">
+              <p className="font-mono text-[12px] font-medium tabular-nums tracking-[0.14em] text-[#FFDC85]">
                 {formatProjectCounter(safeActiveIndex, visibleProjects.length)} ·{' '}
-                {activeProject.categoryLabel} · {activeProject.year}
+                {t.work.categories[activeProject.category]} · {activeProject.year}
               </p>
-              <h3 className="mt-2 font-serif text-[clamp(1.75rem,3vw,2.5rem)] font-light leading-[1.08] tracking-[-0.015em] text-[#FFFFFF]">
+              <h3 className="mt-2 font-serif text-[clamp(1.85rem,3.2vw,2.65rem)] font-medium leading-[1.08] tracking-[-0.015em] text-[#FFFFFF]">
                 <LuxuryText
                   text={activeProject.client}
                   variant="display"
@@ -452,7 +467,7 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
                   staggerMs={42}
                 />
               </h3>
-              <p className="mt-2 text-[14px] leading-relaxed text-[#DDD6C8]">
+              <p className="mt-2 text-[15px] leading-relaxed text-[#F5F2EC]">
                 <LuxuryText
                   text={`${activeProject.title} · ${activeProject.location}`}
                   variant="body"
@@ -467,36 +482,38 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
               <button
                 type="button"
                 onClick={() => step(-1)}
-                aria-label="Previous project"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#3B3B44] bg-[#09090B] text-[#FFFFFF] transition-colors hover:border-[#F2B263] hover:text-[#FFC46B] cursor-pointer"
+                aria-label={t.work.prevLabel}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#3E3E4C] bg-[#09090B] text-[#FFFFFF] transition-colors hover:border-[#FFC973] hover:text-[#FFDC85] cursor-pointer"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={() => step(1)}
-                aria-label="Next project"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#3B3B44] bg-[#09090B] text-[#FFFFFF] transition-colors hover:border-[#F2B263] hover:text-[#FFC46B] cursor-pointer"
+                aria-label={t.work.nextLabel}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#3E3E4C] bg-[#09090B] text-[#FFFFFF] transition-colors hover:border-[#FFC973] hover:text-[#FFDC85] cursor-pointer"
               >
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
 
-              <button
-                type="button"
-                onClick={() => onSelectProject(activeProject)}
-                className="ml-1 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#FAF7F1] px-6 py-2.5 text-[13px] font-semibold text-[#000000] transition-colors hover:bg-[#F2B263] cursor-pointer"
-              >
-                <span>Explore Case Study</span>
-                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-              </button>
+              <MagneticButton>
+                <button
+                  type="button"
+                  onClick={() => onSelectProject(activeProject)}
+                  className="ms-1 inline-flex min-h-[46px] items-center gap-2 rounded-full bg-[#FFFFFF] px-6 py-2.5 text-[14px] font-semibold text-[#000000] transition-colors hover:bg-[#FFC973] cursor-pointer"
+                >
+                  <span>{t.work.exploreCaseStudy}</span>
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </MagneticButton>
 
               <a
                 href={activeProject.liveUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center gap-1.5 px-4 py-2.5 text-[13px] font-medium text-[#F4EFE6] transition-colors hover:text-[#FFC46B]"
+                className="inline-flex min-h-[46px] items-center gap-1.5 px-4 py-2.5 text-[14px] font-medium text-[#FFFFFF] transition-colors hover:text-[#FFDC85]"
               >
-                <span>Live Site</span>
+                <span>{t.work.liveSite}</span>
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
             </div>
@@ -504,7 +521,7 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
         )}
 
         {/* Hairline Exhibition Index Ledger */}
-        <div className="mt-4 divide-y divide-[#26262E]">
+        <div className="mt-4 divide-y divide-[#2B2B36]">
           {visibleProjects.map((project, idx) => {
             const isCurrent = idx === safeActiveIndex;
             return (
@@ -523,19 +540,19 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
                   setActiveIndex(idx);
                   onSelectProject(project);
                 }}
-                className="group flex w-full items-center justify-between gap-4 py-5 text-left transition-colors cursor-pointer"
+                className="group flex w-full items-center justify-between gap-4 py-5 text-start transition-colors cursor-pointer"
               >
                 <div className="flex min-w-0 items-baseline gap-5 md:gap-8">
                   <span
-                    className={`font-mono text-[12px] font-medium tabular-nums transition-colors ${
-                      isCurrent ? 'text-[#FFC46B]' : 'text-[#DDD6C8] group-hover:text-[#FFC46B]'
+                    className={`font-mono text-[13px] font-medium tabular-nums transition-colors ${
+                      isCurrent ? 'text-[#FFDC85]' : 'text-[#F5F2EC] group-hover:text-[#FFDC85]'
                     }`}
                   >
                     {project.indexLabel}
                   </span>
                   <span
-                    className={`truncate font-serif text-[clamp(1.25rem,2.1vw,1.7rem)] font-light transition-colors ${
-                      isCurrent ? 'text-[#FFFFFF]' : 'text-[#DDD6C8] group-hover:text-[#FFFFFF]'
+                    className={`truncate font-serif text-[clamp(1.35rem,2.2vw,1.85rem)] font-medium transition-colors ${
+                      isCurrent ? 'text-[#FFFFFF]' : 'text-[#F5F2EC] group-hover:text-[#FFFFFF]'
                     }`}
                   >
                     <LuxuryText
@@ -548,17 +565,17 @@ export function GalleryCarousel({ onSelectProject }: GalleryCarouselProps) {
                 </div>
 
                 <div className="flex shrink-0 items-center gap-6">
-                  <span className="hidden text-[13px] text-[#DDD6C8] md:inline">
-                    {project.categoryLabel}
+                  <span className="hidden text-[14px] text-[#F5F2EC] md:inline">
+                    {t.work.categories[project.category]}
                   </span>
-                  <span className="hidden font-mono text-[12px] tabular-nums text-[#DDD6C8] sm:inline">
+                  <span className="hidden font-mono text-[13px] tabular-nums text-[#F5F2EC] sm:inline">
                     {project.year}
                   </span>
                   <ArrowUpRight
                     className={`h-4 w-4 transition-all ${
                       isCurrent
-                        ? 'translate-x-0 text-[#FFC46B]'
-                        : '-translate-x-1 text-[#DDD6C8] group-hover:translate-x-0 group-hover:text-[#FFC46B]'
+                        ? 'translate-x-0 text-[#FFDC85]'
+                        : '-translate-x-1 text-[#F5F2EC] group-hover:translate-x-0 group-hover:text-[#FFDC85]'
                     }`}
                     aria-hidden="true"
                   />

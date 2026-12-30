@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import {
   createFrameScheduler,
+  createSmoothClock,
   detectSoftwareWebGL,
   disposeObjectTree,
 } from '../utils/webgl';
@@ -48,23 +49,23 @@ const KNOT_FRAGMENT_SHADER = `
     vec3 V = normalize(vViewPos);
     float ndv = clamp(dot(N, V), 0.0, 1.0);
 
-    // Ultra-refined smoked obsidian core with razor-hot champagne-gold Fresnel edge
-    float fresnel = pow(1.0 - ndv, 2.8);
-    float sharpRim = pow(1.0 - ndv, 6.0);
+    // Luminous smoked-bronze core with vivid molten-gold Fresnel edge & dual studio highlights
+    float fresnel = pow(1.0 - ndv, 2.2);
+    float sharpRim = pow(1.0 - ndv, 4.8);
     float sheen = liquidSheen(vLocalPos, uTime);
 
-    // Dual studio rim lights (warm key top-right, subtle ivory back-left)
+    // Dual studio rim lights (warm key top-right, amber fill back-left)
     vec3 L1 = normalize(vec3(0.75, 0.85, 0.45));
     vec3 L2 = normalize(vec3(-0.7, -0.25, 0.55));
-    float spec1 = pow(max(dot(N, normalize(L1 + V)), 0.0), 64.0);
-    float spec2 = pow(max(dot(N, normalize(L2 + V)), 0.0), 36.0);
+    float spec1 = pow(max(dot(N, normalize(L1 + V)), 0.0), 48.0);
+    float spec2 = pow(max(dot(N, normalize(L2 + V)), 0.0), 28.0);
 
     vec3 col = uColorCore;
-    col += uColorAmber * fresnel * (0.58 + sheen * 0.55);
-    col += uColorBright * sharpRim * 1.15;
-    col += uColorBright * spec1 * 0.92;
-    col += uColorAmber * spec2 * 0.34;
-    col += uColorAmber * smoothstep(0.66, 0.98, sheen) * fresnel * 0.45;
+    col += uColorAmber * fresnel * (1.05 + sheen * 0.65);
+    col += uColorBright * sharpRim * 1.45;
+    col += uColorBright * spec1 * 1.1;
+    col += uColorAmber * spec2 * 0.58;
+    col += uColorAmber * smoothstep(0.55, 0.96, sheen) * (0.22 + fresnel * 0.6);
 
     gl_FragColor = vec4(col, 1.0);
   }
@@ -95,14 +96,13 @@ const PARTICLE_VERTEX_SHADER = `
     vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mvPos;
 
-    // Two-tier particle sizing cuts fill-rate overdraw by ~85% while keeping
-    // dense diamond-dust detail plus crisp sparkling hero embers.
-    float isEmber = step(0.89, aSeed);
-    float depthScale = 7.4 / max(1.8, -mvPos.z);
-    float basePx = mix(1.0 + aScale * 0.78, 2.55 + aScale * 1.15, isEmber);
-    gl_PointSize = clamp(basePx * uPixelRatio * depthScale, 1.1, mix(3.4, 7.6, isEmber));
+    // Two-tier particle sizing: crisp visible diamond stardust + luminous hero embers
+    float isEmber = step(0.85, aSeed);
+    float depthScale = 7.8 / max(1.8, -mvPos.z);
+    float basePx = mix(1.6 + aScale * 1.05, 3.35 + aScale * 1.4, isEmber);
+    gl_PointSize = clamp(basePx * uPixelRatio * depthScale, 1.5, mix(4.6, 8.8, isEmber));
 
-    vTwinkle = 0.52 + 0.48 * sin(uTime * (1.15 + aSeed * 2.4) + aSeed * 41.0);
+    vTwinkle = 0.72 + 0.28 * sin(uTime * (1.15 + aSeed * 2.4) + aSeed * 41.0);
     vTone = aSeed;
     vEmber = isEmber;
   }
@@ -121,9 +121,9 @@ const PARTICLE_FRAGMENT_SHADER = `
     float r2 = dot(uv, uv);
     float falloff = max(0.0, 1.0 - r2 * 4.0);
     float soft = falloff * falloff;
-    float glow = mix(falloff, soft * (1.35 - 0.35 * r2 * 4.0), vEmber);
-    vec3 col = mix(uAmber, uIvory, smoothstep(0.64, 0.96, vTone));
-    float alpha = glow * vTwinkle * mix(0.82, 0.98, vEmber);
+    float glow = mix(falloff * 1.15, soft * (1.5 - 0.35 * r2 * 4.0), vEmber);
+    vec3 col = mix(uAmber, uIvory, smoothstep(0.58, 0.94, vTone));
+    float alpha = min(1.0, glow * vTwinkle * mix(0.95, 1.0, vEmber));
     gl_FragColor = vec4(col, alpha);
   }
 `;
@@ -152,6 +152,8 @@ export function HeroScene() {
       renderer = new THREE.WebGLRenderer({
         antialias: !isSoftwareGl && !isTouchMobile,
         alpha: true,
+        stencil: false,
+        preserveDrawingBuffer: false,
         powerPreference: isTouchMobile ? 'default' : 'high-performance',
       });
     } catch {
@@ -161,11 +163,11 @@ export function HeroScene() {
     const dpr = isSoftwareGl
       ? 1
       : isTouchMobile
-        ? 1
-        : Math.min(window.devicePixelRatio || 1, 1.35);
+        ? Math.min(window.devicePixelRatio || 1, 1.15)
+        : Math.min(window.devicePixelRatio || 1, 1.25);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.45;
     renderer.setPixelRatio(dpr);
     renderer.setClearColor(0x000000, 0);
     renderer.domElement.style.display = 'block';
@@ -180,17 +182,17 @@ export function HeroScene() {
     const rootGroup = new THREE.Group();
     scene.add(rootGroup);
 
-    // 1. Primary sculpted smoked-obsidian & molten-gold liquid knot (balanced tessellation for 60fps)
-    const knotSegs = isSoftwareGl || isTouchMobile ? 96 : 128;
-    const knotRadial = isSoftwareGl || isTouchMobile ? 16 : 22;
-    const knotGeo = new THREE.TorusKnotGeometry(1.36, 0.24, knotSegs, knotRadial, 2, 3);
+    // 1. Primary sculpted smoked-bronze & molten-gold liquid knot (balanced tessellation for 60fps)
+    const knotSegs = isSoftwareGl || isTouchMobile ? 84 : 112;
+    const knotRadial = isSoftwareGl || isTouchMobile ? 14 : 18;
+    const knotGeo = new THREE.TorusKnotGeometry(1.36, 0.25, knotSegs, knotRadial, 2, 3);
     const knotMat = new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
         uScroll: { value: 0 },
-        uColorCore: { value: new THREE.Color('#050506') },
-        uColorAmber: { value: new THREE.Color('#F2B263') },
-        uColorBright: { value: new THREE.Color('#FFEDC8') },
+        uColorCore: { value: new THREE.Color('#1A130B') },
+        uColorAmber: { value: new THREE.Color('#FFCA6E') },
+        uColorBright: { value: new THREE.Color('#FFF6E0') },
       },
       vertexShader: KNOT_VERTEX_SHADER,
       fragmentShader: KNOT_FRAGMENT_SHADER,
@@ -199,21 +201,21 @@ export function HeroScene() {
     const knotMesh = new THREE.Mesh(knotGeo, knotMat);
     rootGroup.add(knotMesh);
 
-    // Subtle delicate golden wireframe cage hovering around the glass knot
-    const wireGeo = new THREE.TorusKnotGeometry(1.4, 0.255, isTouchMobile ? 48 : 64, 8, 2, 3);
+    // Crisp luminous golden wireframe cage hovering around the knot (lower segments reduce additive overdraw)
+    const wireGeo = new THREE.TorusKnotGeometry(1.42, 0.265, isTouchMobile ? 36 : 48, 6, 2, 3);
     const wireMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color('#F2B263'),
+      color: new THREE.Color('#FFCE7A'),
       wireframe: true,
       transparent: true,
-      opacity: 0.13,
+      opacity: 0.28,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
     const wireMesh = new THREE.Mesh(wireGeo, wireMat);
     rootGroup.add(wireMesh);
 
-    // 2. High-density two-tier molten-gold stardust hugging the sculpture + halo
-    const particleCount = isTouchMobile ? 2200 : isSoftwareGl ? 2800 : 5600;
+    // 2. Crisp, fast two-tier molten-gold stardust hugging the sculpture + halo
+    const particleCount = isTouchMobile ? 1500 : isSoftwareGl ? 1800 : 3200;
     const positions = new Float32Array(particleCount * 3);
     const scales = new Float32Array(particleCount);
     const seeds = new Float32Array(particleCount);
@@ -261,8 +263,8 @@ export function HeroScene() {
         uTime: { value: 0 },
         uPixelRatio: { value: dpr },
         uScroll: { value: 0 },
-        uAmber: { value: new THREE.Color('#F2B263') },
-        uIvory: { value: new THREE.Color('#FFF6E6') },
+        uAmber: { value: new THREE.Color('#FFC973') },
+        uIvory: { value: new THREE.Color('#FFFFFF') },
       },
       vertexShader: PARTICLE_VERTEX_SHADER,
       fragmentShader: PARTICLE_FRAGMENT_SHADER,
@@ -283,7 +285,7 @@ export function HeroScene() {
       }
       const geo = new THREE.BufferGeometry().setFromPoints(pts);
       const mat = new THREE.LineBasicMaterial({
-        color: new THREE.Color('#F2B263'),
+        color: new THREE.Color('#FFC973'),
         transparent: true,
         opacity,
         blending: THREE.AdditiveBlending,
@@ -293,9 +295,9 @@ export function HeroScene() {
       return line;
     };
 
-    const ringA = createOrbitRing(2.58, 0.24, Math.PI * 0.34, 0.22);
-    const ringB = createOrbitRing(2.96, 0.14, Math.PI * 0.62, -0.35);
-    const ringC = createOrbitRing(2.22, 0.18, Math.PI * 0.48, 0.88);
+    const ringA = createOrbitRing(2.58, 0.44, Math.PI * 0.34, 0.22);
+    const ringB = createOrbitRing(2.96, 0.28, Math.PI * 0.62, -0.35);
+    const ringC = createOrbitRing(2.22, 0.36, Math.PI * 0.48, 0.88);
     rootGroup.add(ringA, ringB, ringC);
 
     let winW = Math.max(1, window.innerWidth);
@@ -330,14 +332,16 @@ export function HeroScene() {
       renderer.setSize(w, h, false);
 
       if (w >= 960) {
-        rootGroup.position.set(0, 0.14, -0.35);
-        rootGroup.scale.setScalar(0.96);
+        rootGroup.position.set(0, 0.12, -0.2);
+        rootGroup.scale.setScalar(1.06);
       } else if (w >= 640) {
-        rootGroup.position.set(0, 0.16, -0.75);
-        rootGroup.scale.setScalar(0.86);
+        rootGroup.position.set(0, 0.14, -0.5);
+        rootGroup.scale.setScalar(0.95);
       } else {
-        rootGroup.position.set(0, 0.25, -1.4);
-        rootGroup.scale.setScalar(0.74);
+        // Aspect-aware framing so the knot & orbital rings never clip on narrow portrait phones
+        const aspectScale = THREE.MathUtils.clamp(camera.aspect * 1.18, 0.72, 0.94);
+        rootGroup.position.set(0, 0.12, -0.55);
+        rootGroup.scale.setScalar(aspectScale);
       }
     };
 
@@ -354,9 +358,8 @@ export function HeroScene() {
     let smoothScroll = 0;
     let isVisible = true;
     let contextLost = false;
-    let lastTime = performance.now();
     let elapsed = 0;
-
+    const smoothClock = createSmoothClock(0.033);
     const scheduler = createFrameScheduler(renderer, isSoftwareGl);
 
     const onPointerMove = (e: PointerEvent) => {
@@ -374,17 +377,17 @@ export function HeroScene() {
     };
 
     const renderFrame = () => {
-      const now = performance.now();
-      const delta = Math.min(0.05, (now - lastTime) / 1000);
-      lastTime = now;
+      const delta = smoothClock.tick();
 
       if (!prefersReduced) {
         elapsed += delta;
       }
 
-      mouseX = THREE.MathUtils.damp(mouseX, targetMouseX, 3.8, delta);
-      mouseY = THREE.MathUtils.damp(mouseY, targetMouseY, 3.8, delta);
-      smoothScroll = THREE.MathUtils.damp(smoothScroll, targetScroll, 5.2, delta);
+      const ambientX = isTouchMobile && !prefersReduced ? Math.sin(elapsed * 0.34) * 0.22 : 0;
+      const ambientY = isTouchMobile && !prefersReduced ? Math.cos(elapsed * 0.28) * 0.14 : 0;
+      mouseX = THREE.MathUtils.damp(mouseX, targetMouseX + ambientX, 4.2, delta);
+      mouseY = THREE.MathUtils.damp(mouseY, targetMouseY + ambientY, 4.2, delta);
+      smoothScroll = THREE.MathUtils.damp(smoothScroll, targetScroll, 6.2, delta);
 
       knotMat.uniforms.uTime.value = elapsed;
       knotMat.uniforms.uScroll.value = smoothScroll;
@@ -405,13 +408,13 @@ export function HeroScene() {
       rootGroup.rotation.x = mouseY * 0.12 + smoothScroll * 0.14;
       rootGroup.rotation.z = smoothScroll * 0.12;
 
-      // Kinetic spatial dolly: dramatic opening settle push + scroll-driven dive into the knot
-      const introProgress = prefersReduced ? 1 : Math.min(1, elapsed / 1.85);
+      // Kinetic spatial dolly: fast opening settle push + scroll-driven dive into the knot
+      const introProgress = prefersReduced ? 1 : Math.min(1, elapsed / 1.15);
       const introEase = 1 - Math.pow(1 - introProgress, 3);
-      const introPushZ = (1 - introEase) * 2.2;
+      const introPushZ = (1 - introEase) * 1.75;
 
-      const nextFov = 42 + smoothScroll * 10 + (1 - introEase) * 6;
-      if (Math.abs(camera.fov - nextFov) > 0.005) {
+      const nextFov = 42 + smoothScroll * 10 + (1 - introEase) * 4.5;
+      if (Math.abs(camera.fov - nextFov) > 0.05) {
         camera.fov = nextFov;
         camera.updateProjectionMatrix();
       }
@@ -436,7 +439,7 @@ export function HeroScene() {
 
     const resumeIfActive = () => {
       if (isVisible && !document.hidden && !prefersReduced && !contextLost) {
-        lastTime = performance.now();
+        smoothClock.reset();
         scheduler.scheduleNext(renderFrame);
       }
     };
@@ -450,7 +453,7 @@ export function HeroScene() {
     const onContextRestored = () => {
       contextLost = false;
       updateSize(true);
-      lastTime = performance.now();
+      smoothClock.reset();
       renderFrame();
     };
 
@@ -459,7 +462,7 @@ export function HeroScene() {
         const nextVisible = Boolean(entry?.isIntersecting);
         if (nextVisible && !isVisible && !document.hidden && !prefersReduced && !contextLost) {
           isVisible = true;
-          lastTime = performance.now();
+          smoothClock.reset();
           scheduler.scheduleNext(renderFrame);
         } else {
           isVisible = nextVisible;
@@ -514,7 +517,7 @@ export function HeroScene() {
     <div
       ref={mountRef}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-10 h-full w-full"
+      className="pointer-events-none absolute inset-0 z-10 h-full w-full [contain:paint_layout_style]"
     />
   );
 }

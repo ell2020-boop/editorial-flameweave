@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  GUARANTEES,
+  PACKAGE_TIERS,
   PROJECTS,
   filterProjects,
   getCategoryCounts,
@@ -14,6 +16,7 @@ import {
   getScrollChapter,
   type InquiryFormValues,
 } from './portfolio';
+import { LANGUAGE_OPTIONS, TRANSLATIONS } from '../i18n/translations';
 
 const baseForm: InquiryFormValues = {
   name: 'Elena Vance',
@@ -104,3 +107,41 @@ test('getScrollChapter clamps progress cleanly to valid chapter indices', () => 
   assert.equal(getScrollChapter(0.9, 3), 2);
   assert.equal(getScrollChapter(1.4, 3), 2);
 });
+
+test('formatInquiryBrief includes selectedTier when provided and packages/guarantees stay populated', () => {
+  const withTier = formatInquiryBrief({
+    ...baseForm,
+    selectedTier: 'Multi-Page Brand Site (From $800+)',
+  });
+  assert.ok(withTier.includes('Package Tier: Multi-Page Brand Site (From $800+)'));
+  assert.equal(PACKAGE_TIERS.length, 3);
+  assert.ok(PACKAGE_TIERS.every((tier) => tier.startingPrice.startsWith('From $')));
+  assert.ok(GUARANTEES.some((g) => g.description.includes('$20')));
+});
+
+test('TRANSLATIONS and LANGUAGE_OPTIONS cover all 6 major languages with Arabic RTL', () => {
+  assert.equal(LANGUAGE_OPTIONS.length, 6);
+  const codes = LANGUAGE_OPTIONS.map((opt) => opt.code);
+  assert.deepEqual(codes, ['en', 'es', 'fr', 'ar', 'zh', 'pt']);
+
+  const arOption = LANGUAGE_OPTIONS.find((opt) => opt.code === 'ar');
+  assert.equal(arOption?.dir, 'rtl');
+
+  for (const opt of LANGUAGE_OPTIONS) {
+    const dict = TRANSLATIONS[opt.code];
+    assert.ok(dict, `Missing translation dict for ${opt.code}`);
+    assert.ok(dict.nav.work.length > 0);
+    assert.ok(dict.hero.headlineStart.length > 0);
+    assert.equal(dict.hero.metrics.length, 4);
+    assert.equal(dict.story.chapters.length, 3);
+    assert.equal(dict.capabilities.services.length, 3);
+    assert.equal(dict.capabilities.steps.length, 3);
+    assert.equal(dict.capabilities.guarantees.length, 4);
+    assert.equal(dict.packages.tiers.length, 3);
+    assert.equal(dict.packages.essentials.length, 4);
+    assert.equal(dict.about.ownership.length, 4);
+    assert.equal(dict.faq.items.length, 5);
+    assert.equal(dict.contact.timelines.length, 4);
+  }
+});
+

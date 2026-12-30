@@ -87,7 +87,7 @@ export function ProjectPlate({
         <circle cx="432" cy="146" r="2.2" fill="#FAF7F1" fillOpacity="0.82" />
       </svg>
 
-      <div className="relative z-10 flex items-center justify-between text-[12px] font-mono tabular-nums text-[#DDD6C8]">
+      <div className="relative z-10 flex items-center justify-between text-[12px] font-mono tabular-nums text-[#FFFFFF]">
         <span>Plate {project.indexLabel}</span>
         <span>{project.year}</span>
       </div>
@@ -96,7 +96,7 @@ export function ProjectPlate({
         <p className="font-serif text-[clamp(2rem,3vw,2.75rem)] leading-[1.06] tracking-[-0.015em] text-[#FFFFFF]">
           {project.client}
         </p>
-        <p className="mt-3 text-[13px] leading-relaxed text-[#DDD6C8]">
+        <p className="mt-3 text-[14px] leading-relaxed text-[#F5F2EC]">
           {project.monographTag ?? project.location}
         </p>
       </div>

@@ -9,27 +9,43 @@
   --color-obsidian: #060607;
   --color-charcoal: #0C0C0E;
   --color-graphite: #141417;
-  --color-hairline: #34343E;
+  --color-hairline: #3E3E4C;
   --color-ivory: #FFFFFF;
-  --color-ash: #DDD6C8;
-  --color-ember: #FFC46B;
-  --color-ember-bright: #FFE3A3;
+  --color-ash: #F5F2EC;
+  --color-ember: #FFDC85;
+  --color-ember-bright: #FFF0C2;
 }
 
 @layer base {
   html {
     background-color: #000000;
     color: #FFFFFF;
-    font-family: "Manrope", system-ui, -apple-system, sans-serif;
+    font-family: "Manrope", "PingFang SC", "Noto Sans SC", "Geeza Pro", "Segoe UI", system-ui, -apple-system, sans-serif;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   body {
     background-color: #000000;
+    color: #FFFFFF;
     -webkit-tap-highlight-color: transparent;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+
+  html[dir="rtl"] .font-serif,
+  html[lang="zh"] .font-serif {
+    letter-spacing: 0 !important;
+    line-height: 1.18;
+  }
+
+  html[dir="rtl"] .lux-eyebrow,
+  html[lang="zh"] .lux-eyebrow {
+    letter-spacing: 0.08em !important;
   }
 
   :focus-visible {
-    outline: 2px solid #FFC46B;
+    outline: 2px solid #FFC973;
     outline-offset: 2px;
   }
 }
@@ -134,10 +150,10 @@
   background-image: linear-gradient(
     110deg,
     #ffffff 0%,
-    #ffffff 32%,
-    #fff7df 47%,
-    #ffc46b 54%,
-    #ffffff 68%,
+    #ffffff 30%,
+    #fff8e6 46%,
+    #ffc973 54%,
+    #ffffff 70%,
     #ffffff 100%
   );
   background-size: 240% 100%;
@@ -259,11 +275,11 @@
 .lux-gold-sweep {
   background-image: linear-gradient(
     112deg,
-    #ffc46b 0%,
-    #ffc46b 32%,
-    #fff9e8 50%,
-    #ffc46b 68%,
-    #ffc46b 100%
+    #ffdc85 0%,
+    #ffdc85 28%,
+    #ffffff 50%,
+    #ffdc85 72%,
+    #ffdc85 100%
   );
   background-size: 240% 100%;
   -webkit-background-clip: text;

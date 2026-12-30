@@ -68,7 +68,7 @@ export function createFrameScheduler(
     const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     gl.flush();
     let polls = 0;
-    const maxPolls = 6;
+    const maxPolls = 4;
     const poll = () => {
       if (!active) {
         if (sync) gl.deleteSync(sync);
@@ -77,13 +77,13 @@ export function createFrameScheduler(
       polls += 1;
       const state = sync ? gl.getSyncParameter(sync, gl.SYNC_STATUS) : gl.SIGNALED;
       if (state === gl.UNSIGNALED && polls < maxPolls) {
-        timerId = window.setTimeout(poll, 8);
+        timerId = window.setTimeout(poll, 6);
       } else {
         if (sync) gl.deleteSync(sync);
-        timerId = window.setTimeout(cb, 80);
+        timerId = window.setTimeout(cb, 34);
       }
     };
-    timerId = window.setTimeout(poll, 8);
+    timerId = window.setTimeout(poll, 6);
   };
 
   const stop = () => {
@@ -95,6 +95,28 @@ export function createFrameScheduler(
   };
 
   return { scheduleNext, stop };
+}
+
+/**
+ * Create a low-pass filtered frame-delta clock so rotations, particle drifts,
+ * and scroll-linked camera dollies glide smoothly even across frame-time spikes.
+ */
+export function createSmoothClock(maxRawDelta = 0.033) {
+  let lastTime = performance.now();
+  let smoothedDelta = 1 / 60;
+
+  return {
+    reset() {
+      lastTime = performance.now();
+    },
+    tick(): number {
+      const now = performance.now();
+      const raw = Math.min(maxRawDelta, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+      smoothedDelta += (raw - smoothedDelta) * 0.25;
+      return smoothedDelta;
+    },
+  };
 }
 
 /**

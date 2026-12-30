@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import {
   createFrameScheduler,
+  createSmoothClock,
   detectSoftwareWebGL,
   disposeObjectTree,
 } from '../utils/webgl';
@@ -11,31 +12,46 @@ interface WireframeSceneProps {
 }
 
 /**
- * Helper to add a crisp chamfer-clean wireframe architectural box volume
- * plus glowing vertex anchor dots at corners.
+ * Append edges of a wireframe box volume into a shared segment buffer so each
+ * architectural model renders in just 1 bright + 1 soft draw call.
  */
-function addWireBox(
-  group: THREE.Group,
+function pushBoxEdges(
+  verts: number[],
   w: number,
   h: number,
   d: number,
   x: number,
   y: number,
   z: number,
-  lineMat: THREE.LineBasicMaterial,
   nodePoints?: number[],
 ) {
-  const geo = new THREE.BoxGeometry(w, h, d);
-  const edges = new THREE.EdgesGeometry(geo);
-  geo.dispose();
-  const segs = new THREE.LineSegments(edges, lineMat);
-  segs.position.set(x, y, z);
-  group.add(segs);
+  const hw = w / 2;
+  const hh = h / 2;
+  const hd = d / 2;
+  const x0 = x - hw;
+  const x1 = x + hw;
+  const y0 = y - hh;
+  const y1 = y + hh;
+  const z0 = z - hd;
+  const z1 = z + hd;
+
+  // Bottom face (4 edges)
+  verts.push(x0, y0, z0, x1, y0, z0);
+  verts.push(x1, y0, z0, x1, y0, z1);
+  verts.push(x1, y0, z1, x0, y0, z1);
+  verts.push(x0, y0, z1, x0, y0, z0);
+  // Top face (4 edges)
+  verts.push(x0, y1, z0, x1, y1, z0);
+  verts.push(x1, y1, z0, x1, y1, z1);
+  verts.push(x1, y1, z1, x0, y1, z1);
+  verts.push(x0, y1, z1, x0, y1, z0);
+  // Vertical pillars (4 edges)
+  verts.push(x0, y0, z0, x0, y1, z0);
+  verts.push(x1, y0, z0, x1, y1, z0);
+  verts.push(x1, y0, z1, x1, y1, z1);
+  verts.push(x0, y0, z1, x0, y1, z1);
 
   if (nodePoints) {
-    const hw = w / 2;
-    const hh = h / 2;
-    const hd = d / 2;
     for (const sx of [-1, 1]) {
       for (const sy of [-1, 1]) {
         for (const sz of [-1, 1]) {
@@ -46,18 +62,18 @@ function addWireBox(
   }
 }
 
-function addLineSegment(
-  group: THREE.Group,
-  points: [number, number, number, number, number, number][],
-  mat: THREE.LineBasicMaterial,
-) {
-  const verts: number[] = [];
-  for (const [x1, y1, z1, x2, y2, z2] of points) {
-    verts.push(x1, y1, z1, x2, y2, z2);
+function pushPolylineSegments(verts: number[], pts: [number, number, number][]) {
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    verts.push(a[0], a[1], a[2], b[0], b[1], b[2]);
   }
+}
+
+function buildSegments(verts: number[], mat: THREE.LineBasicMaterial) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
-  group.add(new THREE.LineSegments(geo, mat));
+  return new THREE.LineSegments(geo, mat);
 }
 
 function buildNodes(coords: number[], color: number, size: number) {
@@ -67,7 +83,7 @@ function buildNodes(coords: number[], color: number, size: number) {
     color,
     size,
     transparent: true,
-    opacity: 0.9,
+    opacity: 1.0,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
@@ -77,33 +93,34 @@ function buildNodes(coords: number[], color: number, size: number) {
 /** 01: Cantilevered Coastal Luxury Villa Wireframe */
 function buildVillaGroup(): THREE.Group {
   const g = new THREE.Group();
-  const bright = new THREE.LineBasicMaterial({
-    color: 0xe8a861,
+  const brightMat = new THREE.LineBasicMaterial({
+    color: 0xffd584,
     transparent: true,
-    opacity: 0.92,
+    opacity: 1.0,
     blending: THREE.AdditiveBlending,
   });
-  const soft = new THREE.LineBasicMaterial({
-    color: 0xf4d1a0,
+  const softMat = new THREE.LineBasicMaterial({
+    color: 0xfff0cc,
     transparent: true,
-    opacity: 0.34,
+    opacity: 0.56,
     blending: THREE.AdditiveBlending,
   });
+  const brightVerts: number[] = [];
+  const softVerts: number[] = [];
   const nodes: number[] = [];
 
   // Stepped travertine plinth & terrace
-  addWireBox(g, 4.6, 0.22, 3.0, 0, -0.82, 0, soft, nodes);
-  addWireBox(g, 3.2, 0.14, 2.2, -0.5, -0.64, -0.15, bright, nodes);
+  pushBoxEdges(softVerts, 4.6, 0.22, 3.0, 0, -0.82, 0, nodes);
+  pushBoxEdges(brightVerts, 3.2, 0.14, 2.2, -0.5, -0.64, -0.15, nodes);
 
   // Main ground pavilion
-  addWireBox(g, 2.8, 0.92, 1.85, -0.65, -0.12, -0.15, bright, nodes);
+  pushBoxEdges(brightVerts, 2.8, 0.92, 1.85, -0.65, -0.12, -0.15, nodes);
   // Dramatic cantilevered upper wing
-  addWireBox(g, 3.55, 0.78, 1.55, 0.42, 0.76, 0.05, bright, nodes);
+  pushBoxEdges(brightVerts, 3.55, 0.78, 1.55, 0.42, 0.76, 0.05, nodes);
   // Thin floating roof overhang plane
-  addWireBox(g, 4.2, 0.08, 1.9, 0.35, 1.22, 0.05, bright, nodes);
-
+  pushBoxEdges(brightVerts, 4.2, 0.08, 1.9, 0.35, 1.22, 0.05, nodes);
   // Infinity pool perimeter recessed in front terrace
-  addWireBox(g, 2.0, 0.06, 1.05, 1.15, -0.7, 0.85, bright);
+  pushBoxEdges(brightVerts, 2.0, 0.06, 1.05, 1.15, -0.7, 0.85);
 
   // Structural columns supporting cantilever + window mullions
   const colLines: [number, number, number, number, number, number][] = [
@@ -114,166 +131,165 @@ function buildVillaGroup(): THREE.Group {
     [-1.0, -0.56, 0.77, -1.0, 0.34, 0.77],
     [-0.4, -0.56, 0.77, -0.4, 0.34, 0.77],
     [0.2, -0.56, 0.77, 0.2, 0.34, 0.77],
-    // Upper glazing mullions
     [-0.6, 0.37, 0.82, -0.6, 1.15, 0.82],
     [0.15, 0.37, 0.82, 0.15, 1.15, 0.82],
     [0.9, 0.37, 0.82, 0.9, 1.15, 0.82],
     [1.65, 0.37, 0.82, 1.65, 1.15, 0.82],
-    // Vertical architectural datum lines
     [-2.3, -1.1, 1.5, -2.3, 1.55, 1.5],
     [2.3, -1.1, -1.5, 2.3, 1.55, -1.5],
   ];
-  addLineSegment(g, colLines, soft);
+  for (const [x1, y1, z1, x2, y2, z2] of colLines) {
+    softVerts.push(x1, y1, z1, x2, y2, z2);
+  }
+
+  g.add(buildSegments(brightVerts, brightMat));
+  g.add(buildSegments(softVerts, softMat));
 
   // Drafting floor elevation grid
-  const grid = new THREE.GridHelper(6.6, 14, 0xe8a861, 0x3b2c1c);
+  const grid = new THREE.GridHelper(6.6, 14, 0xffd584, 0x7a572d);
   grid.position.y = -0.94;
   (grid.material as THREE.Material).transparent = true;
-  (grid.material as THREE.Material).opacity = 0.32;
+  (grid.material as THREE.Material).opacity = 0.48;
   g.add(grid);
 
-  g.add(buildNodes(nodes, 0xffe4b8, 0.085));
+  g.add(buildNodes(nodes, 0xfff8e6, 0.12));
   return g;
 }
 
 /** 02: Ascending Precision Corporate Monolith / Skybridge Towers */
 function buildMonolithGroup(): THREE.Group {
   const g = new THREE.Group();
-  const bright = new THREE.LineBasicMaterial({
-    color: 0xe8a861,
+  const brightMat = new THREE.LineBasicMaterial({
+    color: 0xffd584,
     transparent: true,
-    opacity: 0.92,
+    opacity: 1.0,
     blending: THREE.AdditiveBlending,
   });
-  const soft = new THREE.LineBasicMaterial({
-    color: 0xf4d1a0,
+  const softMat = new THREE.LineBasicMaterial({
+    color: 0xfff0cc,
     transparent: true,
-    opacity: 0.32,
+    opacity: 0.54,
     blending: THREE.AdditiveBlending,
   });
+  const brightVerts: number[] = [];
+  const softVerts: number[] = [];
   const nodes: number[] = [];
 
-  // Podium base
-  addWireBox(g, 4.0, 0.28, 2.8, 0, -0.98, 0, soft, nodes);
-  // Left tall flagship tower
-  addWireBox(g, 1.25, 2.75, 1.25, -0.92, 0.54, 0, bright, nodes);
-  // Right stepped tower
-  addWireBox(g, 1.2, 2.15, 1.2, 0.95, 0.24, -0.15, bright, nodes);
-  // Rear slender pinnacle
-  addWireBox(g, 0.72, 3.2, 0.72, 0.08, 0.76, -0.78, soft, nodes);
-  // Illuminated skybridge linking towers
-  addWireBox(g, 0.65, 0.36, 0.68, 0.02, 0.9, -0.05, bright, nodes);
+  pushBoxEdges(softVerts, 4.0, 0.28, 2.8, 0, -0.98, 0, nodes);
+  pushBoxEdges(brightVerts, 1.25, 2.75, 1.25, -0.92, 0.54, 0, nodes);
+  pushBoxEdges(brightVerts, 1.2, 2.15, 1.2, 0.95, 0.24, -0.15, nodes);
+  pushBoxEdges(softVerts, 0.72, 3.2, 0.72, 0.08, 0.76, -0.78, nodes);
+  pushBoxEdges(brightVerts, 0.65, 0.36, 0.68, 0.02, 0.9, -0.05, nodes);
 
-  // Horizontal structural floor plates
-  const floorLines: [number, number, number, number, number, number][] = [];
   for (let i = 1; i <= 7; i++) {
     const y = -0.72 + i * 0.34;
-    floorLines.push([-1.55, y, 0.63, -0.3, y, 0.63]);
-    floorLines.push([-1.55, y, -0.63, -0.3, y, -0.63]);
+    softVerts.push(-1.55, y, 0.63, -0.3, y, 0.63);
+    softVerts.push(-1.55, y, -0.63, -0.3, y, -0.63);
     if (y < 1.28) {
-      floorLines.push([0.35, y, 0.45, 1.55, y, 0.45]);
-      floorLines.push([0.35, y, -0.75, 1.55, y, -0.75]);
+      softVerts.push(0.35, y, 0.45, 1.55, y, 0.45);
+      softVerts.push(0.35, y, -0.75, 1.55, y, -0.75);
     }
   }
-  // Exoskeleton diagonal braces
-  floorLines.push(
-    [-1.55, -0.84, 0.63, -0.3, 0.52, 0.63],
-    [-0.3, -0.84, 0.63, -1.55, 0.52, 0.63],
-    [0.35, -0.84, 0.45, 1.55, 0.52, 0.45],
+  softVerts.push(
+    -1.55, -0.84, 0.63, -0.3, 0.52, 0.63,
+    -0.3, -0.84, 0.63, -1.55, 0.52, 0.63,
+    0.35, -0.84, 0.45, 1.55, 0.52, 0.45,
   );
-  addLineSegment(g, floorLines, soft);
 
-  const grid = new THREE.GridHelper(6.6, 14, 0xe8a861, 0x3b2c1c);
+  g.add(buildSegments(brightVerts, brightMat));
+  g.add(buildSegments(softVerts, softMat));
+
+  const grid = new THREE.GridHelper(6.6, 14, 0xffd584, 0x7a572d);
   grid.position.y = -1.12;
   (grid.material as THREE.Material).transparent = true;
-  (grid.material as THREE.Material).opacity = 0.32;
+  (grid.material as THREE.Material).opacity = 0.48;
   g.add(grid);
 
-  g.add(buildNodes(nodes, 0xffe4b8, 0.085));
+  g.add(buildNodes(nodes, 0xfff8e6, 0.12));
   return g;
 }
 
 /** 03: Serene Curved Sanctuary Pavilion & Lotus Dome Wireframe */
 function buildSanctuaryGroup(): THREE.Group {
   const g = new THREE.Group();
-  const bright = new THREE.LineBasicMaterial({
-    color: 0xe8a861,
+  const brightMat = new THREE.LineBasicMaterial({
+    color: 0xffd584,
     transparent: true,
-    opacity: 0.92,
+    opacity: 1.0,
     blending: THREE.AdditiveBlending,
   });
-  const soft = new THREE.LineBasicMaterial({
-    color: 0xf4d1a0,
+  const softMat = new THREE.LineBasicMaterial({
+    color: 0xfff0cc,
     transparent: true,
-    opacity: 0.34,
+    opacity: 0.56,
     blending: THREE.AdditiveBlending,
   });
+  const brightVerts: number[] = [];
+  const softVerts: number[] = [];
   const nodes: number[] = [];
 
   // Concentric terraced sanctuary rings
   const ringRadii = [2.4, 1.95, 1.45, 0.85];
   ringRadii.forEach((r, idx) => {
-    const pts: THREE.Vector3[] = [];
-    for (let i = 0; i <= 72; i++) {
-      const a = (i / 72) * Math.PI * 2;
-      pts.push(new THREE.Vector3(Math.cos(a) * r, -0.92 + idx * 0.06, Math.sin(a) * r));
+    const pts: [number, number, number][] = [];
+    for (let i = 0; i <= 64; i++) {
+      const a = (i / 64) * Math.PI * 2;
+      pts.push([Math.cos(a) * r, -0.92 + idx * 0.06, Math.sin(a) * r]);
     }
-    const geo = new THREE.BufferGeometry().setFromPoints(pts);
-    g.add(new THREE.Line(geo, idx % 2 === 0 ? bright : soft));
+    pushPolylineSegments(idx % 2 === 0 ? brightVerts : softVerts, pts);
   });
 
   // Colonnade ring of 12 slim pillars
-  const pillarLines: [number, number, number, number, number, number][] = [];
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
     const x = Math.cos(a) * 1.85;
     const z = Math.sin(a) * 1.85;
-    pillarLines.push([x, -0.82, z, x, 0.45, z]);
+    brightVerts.push(x, -0.82, z, x, 0.45, z);
     nodes.push(x, 0.45, z, x, -0.82, z);
   }
-  addLineSegment(g, pillarLines, bright);
 
   // Upper floating entablature halo ring
-  const topPts: THREE.Vector3[] = [];
-  for (let i = 0; i <= 72; i++) {
-    const a = (i / 72) * Math.PI * 2;
-    topPts.push(new THREE.Vector3(Math.cos(a) * 1.85, 0.45, Math.sin(a) * 1.85));
+  const topPts: [number, number, number][] = [];
+  for (let i = 0; i <= 64; i++) {
+    const a = (i / 64) * Math.PI * 2;
+    topPts.push([Math.cos(a) * 1.85, 0.45, Math.sin(a) * 1.85]);
   }
-  g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(topPts), bright));
+  pushPolylineSegments(brightVerts, topPts);
 
-  // Vaulted meridian dome ribs
+  // Vaulted meridian dome ribs merged into softVerts
   for (let i = 0; i < 10; i++) {
     const az = (i / 10) * Math.PI;
-    const arcPts: THREE.Vector3[] = [];
-    for (let j = 0; j <= 36; j++) {
-      const th = (j / 36) * Math.PI;
+    const arcPts: [number, number, number][] = [];
+    for (let j = 0; j <= 32; j++) {
+      const th = (j / 32) * Math.PI;
       const r = 1.72;
-      arcPts.push(
-        new THREE.Vector3(
-          Math.cos(th) * r * Math.cos(az),
-          0.45 + Math.sin(th) * 1.15,
-          Math.cos(th) * r * Math.sin(az),
-        ),
-      );
+      arcPts.push([
+        Math.cos(th) * r * Math.cos(az),
+        0.45 + Math.sin(th) * 1.15,
+        Math.cos(th) * r * Math.sin(az),
+      ]);
     }
-    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(arcPts), soft));
+    pushPolylineSegments(softVerts, arcPts);
   }
 
   // Suspended golden apex halo
-  const haloPts: THREE.Vector3[] = [];
+  const haloPts: [number, number, number][] = [];
   for (let i = 0; i <= 48; i++) {
     const a = (i / 48) * Math.PI * 2;
-    haloPts.push(new THREE.Vector3(Math.cos(a) * 0.56, 1.48, Math.sin(a) * 0.56));
+    haloPts.push([Math.cos(a) * 0.56, 1.48, Math.sin(a) * 0.56]);
   }
-  g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(haloPts), bright));
+  pushPolylineSegments(brightVerts, haloPts);
 
-  const grid = new THREE.GridHelper(6.6, 14, 0xe8a861, 0x3b2c1c);
+  g.add(buildSegments(brightVerts, brightMat));
+  g.add(buildSegments(softVerts, softMat));
+
+  const grid = new THREE.GridHelper(6.6, 14, 0xffd584, 0x7a572d);
   grid.position.y = -0.96;
   (grid.material as THREE.Material).transparent = true;
-  (grid.material as THREE.Material).opacity = 0.25;
+  (grid.material as THREE.Material).opacity = 0.42;
   g.add(grid);
 
-  g.add(buildNodes(nodes, 0xffe4b8, 0.09));
+  g.add(buildNodes(nodes, 0xfff8e6, 0.12));
   return g;
 }
 
@@ -327,6 +343,8 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
         renderer = new THREE.WebGLRenderer({
           antialias: !isSoftwareGl && !isTouchMobile,
           alpha: true,
+          stencil: false,
+          preserveDrawingBuffer: false,
           powerPreference: isTouchMobile ? 'default' : 'high-performance',
         });
       } catch {
@@ -336,8 +354,8 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
     const dpr = isSoftwareGl
       ? 1
       : isTouchMobile
-        ? 1
-        : Math.min(window.devicePixelRatio || 1, 1.5);
+        ? Math.min(window.devicePixelRatio || 1, 1.2)
+        : Math.min(window.devicePixelRatio || 1, 1.35);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setPixelRatio(dpr);
     renderer.setClearColor(0x000000, 0);
@@ -379,6 +397,9 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
       lastCanvasW = w;
       lastCanvasH = h;
       camera.aspect = w / h;
+      // Pull camera slightly back on narrow viewports so the full villa & sanctuary fit cleanly
+      const stageScale = camera.aspect < 1.05 ? THREE.MathUtils.clamp(camera.aspect * 0.92, 0.72, 0.98) : 1;
+      stageGroup.scale.setScalar(stageScale);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
     };
@@ -453,34 +474,39 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
 
     let isVisible = false;
     let contextLost = false;
-    let lastTime = performance.now();
+    const smoothClock = createSmoothClock(0.033);
     const scheduler = createFrameScheduler(renderer, isSoftwareGl);
 
     const renderFrame = () => {
       if (contextLost) return;
-      const now = performance.now();
-      const delta = Math.min(0.05, (now - lastTime) / 1000);
-      lastTime = now;
+      const delta = smoothClock.tick();
 
       if (!isDragging && !prefersReduced) {
         targetYaw += delta * 0.22;
       }
 
-      userYaw = THREE.MathUtils.damp(userYaw, targetYaw, 5.5, delta);
-      userPitch = THREE.MathUtils.damp(userPitch, targetPitch, 5.5, delta);
+      userYaw = THREE.MathUtils.damp(userYaw, targetYaw, 6.2, delta);
+      userPitch = THREE.MathUtils.damp(userPitch, targetPitch, 6.2, delta);
 
       stageGroup.rotation.y = userYaw;
       stageGroup.rotation.x = userPitch;
 
       const desired = activeIdxRef.current;
       let needsScaleSettle = false;
-      models.forEach((m, i) => {
+      for (let i = 0; i < models.length; i++) {
+        const m = models[i];
         const targetScale = i === desired ? 1 : 0.001;
-        scales[i] = THREE.MathUtils.damp(scales[i], targetScale, 7.0, delta);
-        if (Math.abs(scales[i] - targetScale) > 0.01) needsScaleSettle = true;
-        m.scale.setScalar(scales[i]);
+        const diff = Math.abs(scales[i] - targetScale);
+        if (diff > 0.002) {
+          scales[i] = THREE.MathUtils.damp(scales[i], targetScale, 7.6, delta);
+          m.scale.setScalar(scales[i]);
+          if (Math.abs(scales[i] - targetScale) > 0.01) needsScaleSettle = true;
+        } else if (scales[i] !== targetScale) {
+          scales[i] = targetScale;
+          m.scale.setScalar(targetScale);
+        }
         m.visible = scales[i] > 0.015;
-      });
+      }
 
       renderer.render(scene, camera);
 
@@ -498,7 +524,7 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
 
     wakeRender = () => {
       if (isVisible && !document.hidden && !contextLost) {
-        lastTime = performance.now();
+        smoothClock.reset();
         scheduler.scheduleNext(renderFrame);
       }
     };
@@ -513,7 +539,7 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
     const onContextRestored = () => {
       contextLost = false;
       updateSize(true);
-      lastTime = performance.now();
+      smoothClock.reset();
       renderFrame();
     };
 
@@ -522,7 +548,7 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
         const nextVisible = Boolean(entry?.isIntersecting);
         if (nextVisible && !isVisible && !document.hidden && !contextLost) {
           isVisible = true;
-          lastTime = performance.now();
+          smoothClock.reset();
           scheduler.scheduleNext(renderFrame);
         } else {
           isVisible = nextVisible;
@@ -533,7 +559,7 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
 
     const onVisibility = () => {
       if (!document.hidden && isVisible && !contextLost && !prefersReduced) {
-        lastTime = performance.now();
+        smoothClock.reset();
         scheduler.scheduleNext(renderFrame);
       }
     };
@@ -580,7 +606,7 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
           startScene();
         }
       },
-      { rootMargin: isTouchMobile ? '500px 0px' : '600px 0px' },
+      { rootMargin: isTouchMobile ? '900px 0px' : '750px 0px' },
     );
     bootIo.observe(container);
 
@@ -589,13 +615,12 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
       cancelIdleCallback?: (id: number) => void;
     };
 
-    // On mobile, strictly wait until user scrolls near Capabilities so startup stays lightweight
-    if (!isTouchMobile) {
-      if (typeof win.requestIdleCallback === 'function') {
-        idleId = win.requestIdleCallback(startScene, { timeout: 1400 });
-      } else {
-        timerId = window.setTimeout(startScene, 1150);
-      }
+    // Stagger idle pre-warm behind Hero and Orb scenes so initial scroll & load stay ultra-fast
+    const idleTimeout = isTouchMobile ? 3200 : 2600;
+    if (typeof win.requestIdleCallback === 'function') {
+      idleId = win.requestIdleCallback(startScene, { timeout: idleTimeout });
+    } else {
+      timerId = window.setTimeout(startScene, isTouchMobile ? 2800 : 2200);
     }
 
     return () => {
@@ -615,7 +640,7 @@ export function WireframeScene({ activeIndex }: WireframeSceneProps) {
       data-cursor="DRAG"
       role="img"
       aria-label="Interactive rotating 3D architectural wireframe blueprint, drag to orbit"
-      className="h-full w-full touch-pan-y cursor-grab active:cursor-grabbing"
+      className="h-full w-full touch-pan-y cursor-grab active:cursor-grabbing [contain:paint_layout_style]"
     />
   );
 }
